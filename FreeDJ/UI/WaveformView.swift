@@ -58,7 +58,7 @@ struct WaveformView: View {
                 p.move(to: CGPoint(x: x, y: 0))
                 p.addLine(to: CGPoint(x: x, y: size.height))
             }
-            context.stroke(path, with: .color(.white.opacity(0.3)), lineWidth: 1)
+            context.stroke(path, with: .color(.white), lineWidth: 1.5)
         }
     }
 
