@@ -46,7 +46,7 @@ final class WaveformData: ObservableObject {
         // Access audioBuffer via the deck's internal state
         // We rebuild from the EQ node's input which reflects live state.
         // For waveform we need raw sample data — DeckController exposes it via a public accessor.
-        guard let buffer = deck.currentBuffer else { return ([], []) }
+        guard let buffer = deck.audioBuffer else { return ([], []) }
         let targetPoints = 2000
         let peaks = downsample(buffer: buffer, to: targetPoints)
         var beats: [Double] = []
