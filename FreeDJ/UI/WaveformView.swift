@@ -1,0 +1,94 @@
+import SwiftUI
+
+/// Renders waveform peaks as vertical lines with beat markers and a draggable playhead.
+struct WaveformView: View {
+
+    @ObservedObject var data: WaveformData
+    @ObservedObject var deck: DeckController
+    let accentColor: Color
+
+    @State private var isDraggingPlayhead = false
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                // Background
+                Color.black
+
+                if data.peaks.isEmpty {
+                    Text("No file loaded")
+                        .foregroundStyle(.gray)
+                        .font(.caption)
+                } else {
+                    Canvas { context, size in
+                        drawWaveform(context: context, size: size)
+                        drawBeatMarkers(context: context, size: size)
+                        drawPlayhead(context: context, size: size)
+                    }
+                    .gesture(playheadDrag(in: geo.size))
+                }
+            }
+        }
+        .clipped()
+    }
+
+    // MARK: - Drawing
+
+    private func drawWaveform(context: GraphicsContext, size: CGSize) {
+        let count  = data.peaks.count
+        guard count > 0 else { return }
+        let xStep  = size.width / CGFloat(count)
+        let midY   = size.height / 2
+
+        for (i, peak) in data.peaks.enumerated() {
+            let x      = CGFloat(i) * xStep + xStep / 2
+            let height = CGFloat(peak) * midY * 0.9
+            let path   = Path { p in
+                p.move(to: CGPoint(x: x, y: midY - height))
+                p.addLine(to: CGPoint(x: x, y: midY + height))
+            }
+            context.stroke(path, with: .color(accentColor.opacity(0.7)), lineWidth: max(1, xStep * 0.6))
+        }
+    }
+
+    private func drawBeatMarkers(context: GraphicsContext, size: CGSize) {
+        for fraction in data.beatFractions {
+            let x    = CGFloat(fraction) * size.width
+            let path = Path { p in
+                p.move(to: CGPoint(x: x, y: 0))
+                p.addLine(to: CGPoint(x: x, y: size.height))
+            }
+            context.stroke(path, with: .color(.white.opacity(0.3)), lineWidth: 1)
+        }
+    }
+
+    private func drawPlayhead(context: GraphicsContext, size: CGSize) {
+        let x    = CGFloat(data.positionFraction) * size.width
+        let path = Path { p in
+            p.move(to: CGPoint(x: x, y: 0))
+            p.addLine(to: CGPoint(x: x, y: size.height))
+        }
+        context.stroke(path, with: .color(.white), lineWidth: 2)
+    }
+
+    // MARK: - Seek interaction
+
+    private func playheadDrag(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                isDraggingPlayhead = true
+                seekTo(x: value.location.x, width: size.width)
+            }
+            .onEnded { _ in isDraggingPlayhead = false }
+    }
+
+    private func seekTo(x: CGFloat, width: CGFloat) {
+        guard width > 0 else { return }
+        let fraction = Double(x / width).clamped(to: 0...1)
+        deck.seekTo(fraction: fraction)
+    }
+}
+
+private extension Double {
+    func clamped(to range: ClosedRange<Double>) -> Double { min(max(self, range.lowerBound), range.upperBound) }
+}

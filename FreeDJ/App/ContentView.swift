@@ -1,0 +1,149 @@
+import SwiftUI
+
+struct ContentView: View {
+    let audioEngine: AudioEngine
+
+    @StateObject private var waveformA: WaveformData
+    @StateObject private var waveformB: WaveformData
+    @StateObject private var beatMatch: BeatMatchController
+    @StateObject private var controlMapper = ControlMapper()
+
+    @State private var showBrowserA = false
+    @State private var showBrowserB = false
+    @State private var showSettings = false
+    @State private var showLearnMode = false
+
+    private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
+    private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
+
+    init(audioEngine: AudioEngine) {
+        self.audioEngine = audioEngine
+        _waveformA   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
+        _waveformB   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _beatMatch   = StateObject(wrappedValue: BeatMatchController(deckA: audioEngine.deckA,
+                                                                      deckB: audioEngine.deckB))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+
+            // ── Top toolbar ──────────────────────────────────────────────────
+            HStack {
+                Text("FreeDJ")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button("Settings") { showSettings = true }
+                    .buttonStyle(ToolbarButtonStyle())
+                Button("Learn") { showLearnMode = true }
+                    .buttonStyle(ToolbarButtonStyle())
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Color(white: 0.08))
+
+            // ── Waveform stack (full width) ──────────────────────────────────
+            VStack(spacing: 2) {
+                waveformPanel(deck: audioEngine.deckA, data: waveformA, color: colorA,
+                              iconSide: true,  showBrowser: $showBrowserA)
+                waveformPanel(deck: audioEngine.deckB, data: waveformB, color: colorB,
+                              iconSide: false, showBrowser: $showBrowserB)
+            }
+            .frame(height: 180)
+
+            // ── Channel strips + VU meters ────────────────────────────────────
+            HStack(alignment: .top, spacing: 0) {
+                ChannelStripView(deck: audioEngine.deckA, accentColor: colorA, mirrored: false)
+                    .frame(maxWidth: .infinity)
+
+                VStack(spacing: 0) {
+                    MasterSectionView(audioEngine: audioEngine)
+                }
+                .frame(width: 100)
+
+                ChannelStripView(deck: audioEngine.deckB, accentColor: colorB, mirrored: true)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+
+            // ── Crossfader ────────────────────────────────────────────────────
+            CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
+                .padding(.vertical, 12)
+                .background(Color(white: 0.08))
+        }
+        .background(Color(white: 0.12))
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showBrowserA) {
+            FileBrowserView(deck: audioEngine.deckA)
+        }
+        .sheet(isPresented: $showBrowserB) {
+            FileBrowserView(deck: audioEngine.deckB)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
+        .sheet(isPresented: $showLearnMode) {
+            LearnModeView(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB)
+        }
+        // Wire up cue routing callbacks
+        .onAppear {
+            audioEngine.deckA.onCueChanged = { [weak audioEngine] deck in audioEngine?.updateCueRouting(for: deck) }
+            audioEngine.deckB.onCueChanged = { [weak audioEngine] deck in audioEngine?.updateCueRouting(for: deck) }
+        }
+        // macOS menu bar shortcuts
+        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckA)) { _ in showBrowserA = true }
+        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckB)) { _ in showBrowserB = true }
+        // Keyboard input
+        .background(KeyboardHandler(mapper: controlMapper, deckA: audioEngine.deckA,
+                        deckB: audioEngine.deckB, crossfader: Binding(get: { audioEngine.crossfader },
+                                               set: { audioEngine.crossfader = $0 })))
+    }
+
+    // MARK: - Waveform panel with overlay browser icon + filename
+    @ViewBuilder
+    private func waveformPanel(deck: DeckController, data: WaveformData, color: Color,
+                                iconSide: Bool, showBrowser: Binding<Bool>) -> some View {
+        WaveformView(data: data, deck: deck, accentColor: color)
+            .overlay(alignment: iconSide ? .topLeading : .topTrailing) {
+                HStack(spacing: 6) {
+                    if !iconSide {
+                        Text(deck.fileName)
+                            .lineLimit(1)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                    Button {
+                        showBrowser.wrappedValue = true
+                    } label: {
+                        Image(systemName: "folder.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(color)
+                            .padding(6)
+                            .background(Color.black.opacity(0.5))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    if iconSide {
+                        Text(deck.fileName)
+                            .lineLimit(1)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+                .padding(6)
+            }
+    }
+}
+
+struct ToolbarButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Color.white.opacity(configuration.isPressed ? 0.2 : 0.08))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+}

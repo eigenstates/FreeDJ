@@ -1,0 +1,65 @@
+name: FreeDJ
+options:
+  bundleIdPrefix: com.eigenstates
+  deploymentTarget:
+    iOS: "16.0"
+    macOS: "13.0"
+configs:
+  Debug: debug
+  Release: release
+settings:
+  base:
+    SWIFT_VERSION: 5.0
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    SUPPORTS_MACCATALYST: NO
+    ENABLE_PREVIEWS: YES
+    TARGETED_DEVICE_FAMILY: 1,2
+    PRODUCT_BUNDLE_IDENTIFIER: com.eigenstates.FreeDJ
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+packages: {}
+targets:
+  FreeDJ:
+    type: application
+    platform: [iOS, macOS]
+    sources:
+      - path: FreeDJ
+    settings:
+      base:
+        PRODUCT_NAME: FreeDJ
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MAC_CATALYST: NO
+    info:
+      path: FreeDJ/Info.plist
+      properties:
+        CFBundleDisplayName: FreeDJ
+        CFBundleShortVersionString: 0.1
+        CFBundleVersion: 1
+        LSApplicationCategoryType: public.app-category.music
+        UIApplicationSupportsIndirectInputEvents: YES
+        UIBackgroundModes:
+          - audio
+        NSCameraUsageDescription: FreeDJ does not use the camera.
+        NSMicrophoneUsageDescription: FreeDJ uses audio output and MIDI input.
+        NSAppleMusicUsageDescription: FreeDJ browses local audio files only.
+        NSDocumentsFolderUsageDescription: FreeDJ accesses your music library or app documents folder.
+        NSPrincipalClass: NSApplication
+    entitlements:
+      path: FreeDJ/FreeDJ.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.assets.music.read-only: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.network.client: true
+        com.apple.security.cs.allow-jit: false
+    dependencies:
+      - sdk: AVFoundation.framework
+      - sdk: Accelerate.framework
+      - sdk: CoreMIDI.framework
+      - sdk: SwiftUI.framework
+    scheme:
+      testTargets: []
