@@ -1,0 +1,2 @@
+
+Addtionally this app should have the ability to assemble and play sings from a playlist and automix that playlist and be able to auto crossfade those individual audio files. This would be a 'simple' mode with a reduced UI Only showing the waveforms, playlist and a file browser. If a file is 
