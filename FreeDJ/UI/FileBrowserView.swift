@@ -1,282 +1,156 @@
 import SwiftUI
 
-/// Platform-aware audio file browser: tree view and flat list, with configurable root.
+/// Simplified direct file browser - lists audio files from selected directory
 struct FileBrowserView: View {
     @ObservedObject var deck: DeckController
     @Environment(\.dismiss) private var dismiss
-
-    @StateObject private var model = FileBrowserModel()
-    @State private var viewMode: ViewMode = .tree
-
-    enum ViewMode: String, CaseIterable {
-        case tree = "Tree"
-        case list = "List"
-    }
-
+    
+    @State private var files: [URL] = []
+    @State private var isLoading = false
+    @State private var currentFolder = "Music"
+    @State private var currentPath = ""
+    
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("View", selection: $viewMode) {
-                    ForEach(ViewMode.allCases, id: \.self) { Text($0.rawValue) }
+                HStack(spacing: 12) {
+                    Text("📁 \(currentFolder)")
+                        .font(.caption)
+                        .foregroundStyle(.white)
+                    Spacer()
+                    #if os(macOS)
+                    Button("Change…") { changeFolder() }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                    #endif
                 }
-                .pickerStyle(.segmented)
                 .padding()
-
-                if model.isScanning {
-                    ProgressView("Scanning…")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if model.treeItems.isEmpty && model.flatFiles.isEmpty {
+                .background(Color(white: 0.08))
+                
+                if isLoading {
                     VStack(spacing: 12) {
-                        Text("No audio files found")
-                            .font(.headline)
-                            .foregroundStyle(.gray)
-                        Text("Current folder: \(model.rootURL.lastPathComponent)")
+                        ProgressView()
+                        Text("Scanning for audio files…")
                             .font(.caption)
-                            .foregroundStyle(.gray.opacity(0.7))
+                            .foregroundStyle(.gray)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if files.isEmpty {
+                    VStack(spacing: 12) {
+                        Text("No audio files")
+                            .foregroundStyle(.gray)
+                        if !currentPath.isEmpty {
+                            Text(currentPath)
+                                .font(.caption2)
+                                .foregroundStyle(.gray.opacity(0.6))
+                                .lineLimit(3)
+                        }
                         #if os(macOS)
-                        Button("Change Folder") { model.changeRootFolder() }
+                        Button("Select Different Folder…") { changeFolder() }
                             .buttonStyle(.bordered)
+                            .padding(.top, 8)
                         #endif
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(white: 0.1))
                 } else {
-                    Group {
-                        if viewMode == .tree {
-                            TreeView(items: model.treeItems) { url in load(url) }
-                        } else {
-                            FlatListView(files: model.flatFiles, sortOrder: $model.sortOrder) { url in load(url) }
+                    List(files, id: \.self) { url in
+                        HStack(spacing: 12) {
+                            Image(systemName: "music.note")
+                                .foregroundStyle(.cyan)
+                                .frame(width: 16)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(url.deletingPathExtension().lastPathComponent)
+                                    .lineLimit(1)
+                                    .font(.system(size: 13))
+                                Text(url.pathExtension.uppercased())
+                                    .font(.caption2)
+                                    .foregroundStyle(.gray)
+                            }
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            print("[FileBrowser] Selected: \(url.lastPathComponent)")
+                            deck.load(url: url)
+                            dismiss()
                         }
                     }
+                    .listStyle(.plain)
                 }
             }
-            .navigationTitle("Browse Files")
+            .navigationTitle("Select Audio File")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-#if os(macOS)
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Change Folder") { model.changeRootFolder() }
-                }
-#endif
             }
         }
-        .onAppear { model.scan() }
         .preferredColorScheme(.dark)
-    }
-
-    private func load(_ url: URL) {
-        deck.load(url: url)
-        dismiss()
-    }
-}
-
-// MARK: - Tree view
-
-private struct TreeView: View {
-    var items: [FileBrowserModel.TreeItem]
-    var onSelect: (URL) -> Void
-
-    var body: some View {
-        List(items, children: \.children) { item in
-            HStack {
-                Image(systemName: item.isDirectory ? "folder.fill" : "music.note")
-                    .foregroundStyle(item.isDirectory ? .yellow : .white)
-                Text(item.name)
-                    .font(.system(size: 13))
-                    .foregroundStyle(item.isDirectory ? .white : .white.opacity(0.85))
-                Spacer()
-                if !item.isDirectory {
-                    Text(item.ext.uppercased())
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.gray)
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if !item.isDirectory { onSelect(item.url) }
-            }
-        }
-        .listStyle(.plain)
-        .background(Color(white: 0.1))
-    }
-}
-
-// MARK: - Flat list view
-
-private struct FlatListView: View {
-    var files: [FileBrowserModel.AudioFileEntry]
-    @Binding var sortOrder: FileBrowserModel.SortOrder
-    var onSelect: (URL) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Sort:")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
-                Picker("Sort", selection: $sortOrder) {
-                    Text("Name").tag(FileBrowserModel.SortOrder.name)
-                    Text("Date").tag(FileBrowserModel.SortOrder.date)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 160)
-                Spacer()
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 4)
-
-            List(files) { entry in
-                HStack {
-                    Image(systemName: "music.note")
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text(entry.name)
-                        .font(.system(size: 13))
-                    Spacer()
-                    Text(entry.ext.uppercased())
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.gray)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { onSelect(entry.url) }
-            }
-            .listStyle(.plain)
+        .onAppear {
+            let rootURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
+                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+            loadFiles(from: rootURL)
         }
     }
-}
-
-// MARK: - FileBrowserModel
-
-@MainActor
-final class FileBrowserModel: ObservableObject {
-
-    struct TreeItem: Identifiable {
-        var id = UUID()
-        var name: String
-        var url: URL
-        var ext: String = ""
-        var isDirectory: Bool
-        var children: [TreeItem]?
-    }
-
-    struct AudioFileEntry: Identifiable {
-        var id = UUID()
-        var name: String
-        var url: URL
-        var ext: String
-        var modDate: Date
-    }
-
-    enum SortOrder { case name, date }
-
-    @Published var treeItems: [TreeItem] = []
-    @Published var flatFiles:  [AudioFileEntry] = []
-    @Published var isScanning  = false
-    @Published var sortOrder: SortOrder = .name {
-        didSet { sortFlatList() }
-    }
-
-    private(set) var rootURL: URL
-
-    init() {
-        self.rootURL = Self.defaultRoot()
-    }
-
-    static func defaultRoot() -> URL {
-#if os(macOS)
-        let saved = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot")
-        if let saved = saved {
-            return saved
-        }
+    
+    private func loadFiles(from url: URL) {
+        print("[FileBrowser] Loading files from: \(url.path)")
+        isLoading = true
+        currentFolder = url.lastPathComponent
+        currentPath = url.path
         
-        // Try common paths
-        let musicPath = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
-        if FileManager.default.fileExists(atPath: musicPath.path) {
-            print("[FileBrowser] Using default path: \(musicPath.path)")
-            return musicPath
-        }
-        
-        // Fallback to home if Music doesn't exist
-        print("[FileBrowser] Music dir not found, using home")
-        return FileManager.default.homeDirectoryForCurrentUser
-#else
-        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-#endif
-    }
-
-    func scan() {
-        isScanning = true
-        print("[FileBrowser] Scanning: \(rootURL.path)")
-        let (tree, flat) = Self.buildTree(root: rootURL)
-        print("[FileBrowser] Found \(flat.count) audio files, \(tree.count) root items")
-        treeItems = tree
-        flatFiles = flat
-        sortFlatList()
-        isScanning = false
-    }
-
-    private func sortFlatList() {
-        switch sortOrder {
-        case .name: flatFiles.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        case .date: flatFiles.sort { $0.modDate > $1.modDate }
-        }
-    }
-
-    private static let audioExtensions: Set<String> = ["mp3","wav","aiff","aif","flac","aac","m4a","caf"]
-
-    private static func buildTree(root: URL) -> ([TreeItem], [AudioFileEntry]) {
-        var flat: [AudioFileEntry] = []
-        print("[FileBrowser] buildTree: root exists = \(FileManager.default.fileExists(atPath: root.path))")
-        let tree = buildTreeItem(url: root, flat: &flat)
-        print("[FileBrowser] buildTree: tree = \(tree?.name ?? "nil"), children = \(tree?.children?.count ?? 0), flat count = \(flat.count)")
-        return (tree?.children ?? [], flat)
-    }
-
-    private static func buildTreeItem(url: URL, flat: inout [AudioFileEntry]) -> TreeItem? {
-        var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { 
-            print("[FileBrowser] File not found: \(url.lastPathComponent)")
-            return nil 
-        }
-
-        if isDir.boolValue {
-            let contents = (try? FileManager.default.contentsOfDirectory(
-                at: url, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
-                options: [.skipsHiddenFiles])) ?? []
-            print("[FileBrowser] Dir \(url.lastPathComponent): \(contents.count) items")
-            var children: [TreeItem] = []
-            for child in contents.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-                if let item = buildTreeItem(url: child, flat: &flat) {
-                    children.append(item)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
+            
+            do {
+                let contents = try FileManager.default.contentsOfDirectory(
+                    at: url,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                )
+                
+                let audioFiles = contents
+                    .filter { url in
+                        let ext = url.pathExtension.lowercased()
+                        return audioExts.contains(ext)
+                    }
+                    .sorted { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }
+                
+                DispatchQueue.main.async {
+                    self.files = audioFiles
+                    self.isLoading = false
+                    print("[FileBrowser] Found \(audioFiles.count) audio files")
+                    for file in audioFiles.prefix(3) {
+                        print("[FileBrowser]   - \(file.lastPathComponent)")
+                    }
+                }
+            } catch {
+                print("[FileBrowser] Error: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    self.isLoading = false
+                    self.files = []
                 }
             }
-            return TreeItem(name: url.lastPathComponent, url: url, isDirectory: true, children: children.isEmpty ? nil : children)
-        } else {
-            let ext = url.pathExtension.lowercased()
-            guard audioExtensions.contains(ext) else { 
-                return nil 
-            }
-            print("[FileBrowser] Audio: \(url.lastPathComponent)")
-            let modDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            let entry = AudioFileEntry(name: url.deletingPathExtension().lastPathComponent, url: url, ext: ext, modDate: modDate)
-            flat.append(entry)
-            return TreeItem(name: url.lastPathComponent, url: url, ext: ext, isDirectory: false)
         }
     }
-
-#if os(macOS)
-    func changeRootFolder() {
+    
+    #if os(macOS)
+    private func changeFolder() {
         let panel = NSOpenPanel()
-        panel.canChooseFiles      = false
+        panel.canChooseFiles = false
         panel.canChooseDirectories = true
+        panel.canCreateDirectories = false
         panel.allowsMultipleSelection = false
-        panel.begin { [weak self] response in
-            guard let self, response == .OK, let url = panel.url else { return }
-            UserDefaults.standard.set(url, forKey: "FreeDJ.musicRoot")
-            self.rootURL = url
-            self.scan()
+        panel.title = "Select folder with audio files"
+        
+        panel.begin { response in
+            guard response == .OK, let selectedURL = panel.url else { return }
+            print("[FileBrowser] User selected: \(selectedURL.path)")
+            UserDefaults.standard.set(selectedURL, forKey: "FreeDJ.musicRoot")
+            loadFiles(from: selectedURL)
         }
     }
-#endif
+    #endif
 }
+
