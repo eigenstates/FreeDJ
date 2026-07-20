@@ -6,88 +6,108 @@ struct FileBrowserView: View {
     
     @State private var items: [(name: String, url: URL, isDir: Bool)] = []
     @State private var currentURL = URL(fileURLWithPath: "/Users")
-    @State private var errorMsg = ""
     
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
     
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                HStack {
-                    Button("📁 \(currentURL.lastPathComponent)") {
-                        chooseRootFolder()
-                    }
-                    .buttonStyle(.plain)
-                    .font(.caption)
-                    Spacer()
-                    if !errorMsg.isEmpty {
-                        Text(errorMsg).font(.caption2).foregroundStyle(.red)
-                    }
+        VStack(spacing: 0) {
+            // Breadcrumb navigation
+            HStack(spacing: 8) {
+                Button(action: { goToParent() }) {
+                    Image(systemName: "chevron.left")
+                        .font(.caption)
                 }
-                .padding(8)
-                .background(Color(white: 0.08))
+                .disabled(currentURL.path == getRootURL().path)
                 
-                if items.isEmpty {
-                    VStack(spacing: 8) {
-                        Text("No items found")
-                            .foregroundStyle(.gray)
-                        Text(currentURL.path)
-                            .font(.caption2)
-                            .foregroundStyle(.gray.opacity(0.6))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(white: 0.1))
-                } else {
-                    List(items, id: \.url) { item in
-                        HStack(spacing: 12) {
-                            if item.isDir {
-                                Image(systemName: "folder.fill")
-                                    .foregroundStyle(.yellow)
-                                    .frame(width: 16)
-                                Text(item.name)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundStyle(.gray)
-                            } else {
-                                Image(systemName: "music.note")
-                                    .foregroundStyle(.cyan)
-                                    .frame(width: 16)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.url.deletingPathExtension().lastPathComponent)
-                                        .lineLimit(1)
-                                    Text(item.url.pathExtension.uppercased())
-                                        .font(.caption2)
-                                        .foregroundStyle(.gray)
-                                }
-                                Spacer()
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if item.isDir {
-                                currentURL = item.url
-                                scanDirectory()
-                            } else {
-                                deck.load(url: item.url)
-                                dismiss()
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                }
+                Text(currentURL.lastPathComponent)
+                    .font(.caption)
+                    .foregroundStyle(.gray)
+                
+                Spacer()
             }
-            .navigationTitle("Browse Files")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Color(white: 0.08))
+            
+            // File listing
+            if items.isEmpty {
+                VStack(spacing: 8) {
+                    Text("No audio files here")
+                        .foregroundStyle(.gray)
+                    Text(currentURL.path)
+                        .font(.caption2)
+                        .foregroundStyle(.gray.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(items, id: \.url) { item in
+                            VStack(spacing: 0) {
+                                HStack(spacing: 12) {
+                                    if item.isDir {
+                                        Image(systemName: "folder.fill")
+                                            .foregroundStyle(.yellow)
+                                            .frame(width: 16)
+                                        Text(item.name)
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption)
+                                            .foregroundStyle(.gray)
+                                    } else {
+                                        Image(systemName: "music.note")
+                                            .foregroundStyle(.cyan)
+                                            .frame(width: 16)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(item.url.deletingPathExtension().lastPathComponent)
+                                                .lineLimit(1)
+                                            Text(item.url.pathExtension.uppercased())
+                                                .font(.caption2)
+                                                .foregroundStyle(.gray)
+                                        }
+                                        Spacer()
+                                    }
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    if item.isDir {
+                                        currentURL = item.url
+                                        scanDirectory()
+                                    } else {
+                                        deck.load(url: item.url)
+                                        dismiss()
+                                    }
+                                }
+                                
+                                Divider()
+                                    .opacity(0.2)
+                            }
+                        }
+                    }
                 }
             }
         }
         .onAppear {
-            let root = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
-                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
-            currentURL = root
+            if items.isEmpty {
+                let root = getRootURL()
+                currentURL = root
+                scanDirectory()
+            }
+        }
+    }
+    
+    private func getRootURL() -> URL {
+        UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+    }
+    
+    private func goToParent() {
+        let root = getRootURL()
+        if currentURL.path != root.path {
+            currentURL = currentURL.deletingLastPathComponent()
             scanDirectory()
         }
     }
@@ -118,29 +138,9 @@ struct FileBrowserView: View {
             }
             
             items = dirItems + audioItems
-            errorMsg = ""
         } catch {
             items = []
-            errorMsg = error.localizedDescription
         }
     }
-    
-    #if os(macOS)
-    private func chooseRootFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.title = "Select root directory"
-        
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            UserDefaults.standard.set(url, forKey: "FreeDJ.musicRoot")
-            currentURL = url
-            scanDirectory()
-        }
-    }
-    #endif
 }
 
