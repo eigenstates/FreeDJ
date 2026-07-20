@@ -23,6 +23,19 @@ final class WaveformData: ObservableObject {
             .sink { [weak self] _ in self?.rebuild() }
             .store(in: &cancellables)
 
+        // Update beat markers when BPM is detected
+        deck.$detectedBPM
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak deck] _ in 
+                guard let deck, let self else { return }
+                guard let buffer = deck.audioBuffer else { return }
+                // Recompute just the beat fractions with the new BPM
+                let newBeats = BPMAnalyzer.beatTimestamps(buffer: buffer, bpm: deck.detectedBPM ?? 0)
+                self.beatFractions = newBeats
+            }
+            .store(in: &cancellables)
+
         // 30 fps playhead update
         timer = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common)
             .autoconnect()
