@@ -25,6 +25,21 @@ struct FileBrowserView: View {
                 if model.isScanning {
                     ProgressView("Scanning…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if model.treeItems.isEmpty && model.flatFiles.isEmpty {
+                    VStack(spacing: 12) {
+                        Text("No audio files found")
+                            .font(.headline)
+                            .foregroundStyle(.gray)
+                        Text("Current folder: \(model.rootURL.lastPathComponent)")
+                            .font(.caption)
+                            .foregroundStyle(.gray.opacity(0.7))
+                        #if os(macOS)
+                        Button("Change Folder") { model.changeRootFolder() }
+                            .buttonStyle(.bordered)
+                        #endif
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(white: 0.1))
                 } else {
                     Group {
                         if viewMode == .tree {
@@ -162,7 +177,7 @@ final class FileBrowserModel: ObservableObject {
         didSet { sortFlatList() }
     }
 
-    private var rootURL: URL
+    private(set) var rootURL: URL
 
     init() {
         self.rootURL = Self.defaultRoot()
@@ -171,7 +186,20 @@ final class FileBrowserModel: ObservableObject {
     static func defaultRoot() -> URL {
 #if os(macOS)
         let saved = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot")
-        return saved ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+        if let saved = saved {
+            return saved
+        }
+        
+        // Try common paths
+        let musicPath = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+        if FileManager.default.fileExists(atPath: musicPath.path) {
+            print("[FileBrowser] Using default path: \(musicPath.path)")
+            return musicPath
+        }
+        
+        // Fallback to home if Music doesn't exist
+        print("[FileBrowser] Music dir not found, using home")
+        return FileManager.default.homeDirectoryForCurrentUser
 #else
         return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
 #endif
@@ -179,7 +207,9 @@ final class FileBrowserModel: ObservableObject {
 
     func scan() {
         isScanning = true
+        print("[FileBrowser] Scanning: \(rootURL.path)")
         let (tree, flat) = Self.buildTree(root: rootURL)
+        print("[FileBrowser] Found \(flat.count) audio files, \(tree.count) root items")
         treeItems = tree
         flatFiles = flat
         sortFlatList()
@@ -197,18 +227,24 @@ final class FileBrowserModel: ObservableObject {
 
     private static func buildTree(root: URL) -> ([TreeItem], [AudioFileEntry]) {
         var flat: [AudioFileEntry] = []
+        print("[FileBrowser] buildTree: root exists = \(FileManager.default.fileExists(atPath: root.path))")
         let tree = buildTreeItem(url: root, flat: &flat)
+        print("[FileBrowser] buildTree: tree = \(tree?.name ?? "nil"), children = \(tree?.children?.count ?? 0), flat count = \(flat.count)")
         return (tree?.children ?? [], flat)
     }
 
     private static func buildTreeItem(url: URL, flat: inout [AudioFileEntry]) -> TreeItem? {
         var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return nil }
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { 
+            print("[FileBrowser] File not found: \(url.lastPathComponent)")
+            return nil 
+        }
 
         if isDir.boolValue {
             let contents = (try? FileManager.default.contentsOfDirectory(
                 at: url, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
                 options: [.skipsHiddenFiles])) ?? []
+            print("[FileBrowser] Dir \(url.lastPathComponent): \(contents.count) items")
             var children: [TreeItem] = []
             for child in contents.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 if let item = buildTreeItem(url: child, flat: &flat) {
@@ -218,7 +254,10 @@ final class FileBrowserModel: ObservableObject {
             return TreeItem(name: url.lastPathComponent, url: url, isDirectory: true, children: children.isEmpty ? nil : children)
         } else {
             let ext = url.pathExtension.lowercased()
-            guard audioExtensions.contains(ext) else { return nil }
+            guard audioExtensions.contains(ext) else { 
+                return nil 
+            }
+            print("[FileBrowser] Audio: \(url.lastPathComponent)")
             let modDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
             let entry = AudioFileEntry(name: url.deletingPathExtension().lastPathComponent, url: url, ext: ext, modDate: modDate)
             flat.append(entry)
