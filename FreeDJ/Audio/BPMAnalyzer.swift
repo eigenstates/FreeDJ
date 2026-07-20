@@ -93,11 +93,11 @@ enum BPMAnalyzer {
         // --- 7. Relaxed confidence gate ---
         let maxAcf = acf.max() ?? 0
         let confidence = maxAcf > 0 ? peakValue / maxAcf : 0
-        guard confidence > 0.1 else { return nil }  // Lowered from 0.2 to 0.1
+        guard confidence > 0.15 else { return nil }  // Balanced threshold (was 0.2, now 0.15)
 
         // --- 8. Convert lag → BPM ---
         let bpm = hopsPerSec * 60.0 / Double(absoluteLag)
-        guard bpm >= 50, bpm <= 200 else { return nil }
+        guard bpm >= 70, bpm <= 200 else { return nil }  // Practical BPM range (80-200 is safe)
         return bpm.rounded()
     }
 

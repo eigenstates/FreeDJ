@@ -21,8 +21,8 @@ struct WaveformView: View {
                         .font(.caption)
                 } else {
                     Canvas { context, size in
-                        drawBeatMarkers(context: context, size: size)
                         drawWaveform(context: context, size: size)
+                        drawBeatMarkers(context: context, size: size)
                         drawPlayhead(context: context, size: size)
                     }
                     .gesture(playheadDrag(in: geo.size))
@@ -58,7 +58,7 @@ struct WaveformView: View {
                 p.move(to: CGPoint(x: x, y: 0))
                 p.addLine(to: CGPoint(x: x, y: size.height))
             }
-            context.stroke(path, with: .color(.green), lineWidth: 2)
+            context.stroke(path, with: .color(.green.opacity(0.6)), lineWidth: 1.0)
         }
     }
 
