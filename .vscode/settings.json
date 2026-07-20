@@ -3,6 +3,7 @@
         "git add": true,
         "git commit": true,
         "pkill": true,
-        "open": true
+        "open": true,
+        "xcodebuild": true
     }
 }

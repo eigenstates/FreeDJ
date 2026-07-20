@@ -1,85 +1,120 @@
 import SwiftUI
 
-/// Simplified direct file browser - lists audio files from selected directory
+/// Browsable directory navigator - shows subdirectories and audio files
 struct FileBrowserView: View {
     @ObservedObject var deck: DeckController
     @Environment(\.dismiss) private var dismiss
     
-    @State private var files: [URL] = []
+    @State private var items: [(name: String, url: URL, isDir: Bool)] = []
     @State private var isLoading = false
-    @State private var currentFolder = "Music"
-    @State private var currentPath = ""
+    @State private var currentURL: URL
+    @State private var breadcrumbs: [URL] = []
+    
+    init(deck: DeckController) {
+        self.deck = deck
+        let rootURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+        _currentURL = State(initialValue: rootURL)
+    }
     
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Text("📁 \(currentFolder)")
-                        .font(.caption)
-                        .foregroundStyle(.white)
+                // Breadcrumb navigation
+                HStack(spacing: 8) {
+                    Button(action: { navigateToRoot() }) {
+                        Image(systemName: "house.fill")
+                            .foregroundStyle(.cyan)
+                    }
+                    .buttonStyle(.plain)
+                    
+                    ForEach(breadcrumbs.indices, id: \.self) { idx in
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(.gray)
+                                .font(.caption2)
+                            Button(breadcrumbs[idx].lastPathComponent) {
+                                navigateTo(breadcrumbs[idx])
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.cyan)
+                        }
+                    }
+                    
                     Spacer()
+                    
                     #if os(macOS)
-                    Button("Change…") { changeFolder() }
+                    Button("Change Root…") { chooseRootFolder() }
                         .font(.caption)
                         .buttonStyle(.bordered)
                     #endif
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.vertical, 8)
                 .background(Color(white: 0.08))
                 
+                // Main content: directories and audio files
                 if isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
-                        Text("Scanning for audio files…")
+                        Text("Loading…")
                             .font(.caption)
                             .foregroundStyle(.gray)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if files.isEmpty {
+                } else if items.isEmpty {
                     VStack(spacing: 12) {
-                        Text("No audio files")
+                        Text("No items")
                             .foregroundStyle(.gray)
-                        if !currentPath.isEmpty {
-                            Text(currentPath)
-                                .font(.caption2)
-                                .foregroundStyle(.gray.opacity(0.6))
-                                .lineLimit(3)
-                        }
-                        #if os(macOS)
-                        Button("Select Different Folder…") { changeFolder() }
-                            .buttonStyle(.bordered)
-                            .padding(.top, 8)
-                        #endif
+                        Text(currentURL.path)
+                            .font(.caption2)
+                            .foregroundStyle(.gray.opacity(0.6))
+                            .lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(white: 0.1))
                 } else {
-                    List(files, id: \.self) { url in
+                    List(items, id: \.url) { item in
                         HStack(spacing: 12) {
-                            Image(systemName: "music.note")
-                                .foregroundStyle(.cyan)
-                                .frame(width: 16)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(url.deletingPathExtension().lastPathComponent)
-                                    .lineLimit(1)
+                            if item.isDir {
+                                Image(systemName: "folder.fill")
+                                    .foregroundStyle(.yellow)
+                                    .frame(width: 16)
+                                Text(item.name)
                                     .font(.system(size: 13))
-                                Text(url.pathExtension.uppercased())
-                                    .font(.caption2)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
                                     .foregroundStyle(.gray)
+                            } else {
+                                Image(systemName: "music.note")
+                                    .foregroundStyle(.cyan)
+                                    .frame(width: 16)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.url.deletingPathExtension().lastPathComponent)
+                                        .lineLimit(1)
+                                        .font(.system(size: 13))
+                                    Text(item.url.pathExtension.uppercased())
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                }
+                                Spacer()
                             }
-                            Spacer()
                         }
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            print("[FileBrowser] Selected: \(url.lastPathComponent)")
-                            deck.load(url: url)
-                            dismiss()
+                            if item.isDir {
+                                navigateTo(item.url)
+                            } else {
+                                deck.load(url: item.url)
+                                dismiss()
+                            }
                         }
                     }
                     .listStyle(.plain)
                 }
             }
-            .navigationTitle("Select Audio File")
+            .navigationTitle("Browse Audio Files")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -88,67 +123,97 @@ struct FileBrowserView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            let rootURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
-                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
-            loadFiles(from: rootURL)
+            loadContents(of: currentURL)
         }
     }
     
-    private func loadFiles(from url: URL) {
-        print("[FileBrowser] Loading files from: \(url.path)")
+    private func loadContents(of url: URL) {
+        print("[FileBrowser] Loading: \(url.path)")
         isLoading = true
-        currentFolder = url.lastPathComponent
-        currentPath = url.path
         
         DispatchQueue.global(qos: .userInitiated).async {
             let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
+            var dirItems: [(name: String, url: URL, isDir: Bool)] = []
+            var audioItems: [(name: String, url: URL, isDir: Bool)] = []
             
             do {
                 let contents = try FileManager.default.contentsOfDirectory(
                     at: url,
-                    includingPropertiesForKeys: nil,
+                    includingPropertiesForKeys: [.isDirectoryKey],
                     options: [.skipsHiddenFiles]
                 )
                 
-                let audioFiles = contents
-                    .filter { url in
-                        let ext = url.pathExtension.lowercased()
-                        return audioExts.contains(ext)
+                for item in contents.sorted(by: { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }) {
+                    var isDir: ObjCBool = false
+                    FileManager.default.fileExists(atPath: item.path, isDirectory: &isDir)
+                    
+                    if isDir.boolValue {
+                        dirItems.append((name: item.lastPathComponent, url: item, isDir: true))
+                    } else {
+                        let ext = item.pathExtension.lowercased()
+                        if audioExts.contains(ext) {
+                            audioItems.append((name: item.lastPathComponent, url: item, isDir: false))
+                        }
                     }
-                    .sorted { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }
+                }
                 
                 DispatchQueue.main.async {
-                    self.files = audioFiles
+                    self.items = dirItems + audioItems
                     self.isLoading = false
-                    print("[FileBrowser] Found \(audioFiles.count) audio files")
-                    for file in audioFiles.prefix(3) {
-                        print("[FileBrowser]   - \(file.lastPathComponent)")
-                    }
+                    print("[FileBrowser] Found: \(dirItems.count) dirs, \(audioItems.count) audio files")
                 }
             } catch {
                 print("[FileBrowser] Error: \(error.localizedDescription)")
                 DispatchQueue.main.async {
+                    self.items = []
                     self.isLoading = false
-                    self.files = []
                 }
             }
         }
     }
     
+    private func navigateTo(_ url: URL) {
+        print("[FileBrowser] Navigate to: \(url.path)")
+        currentURL = url
+        
+        // Update breadcrumbs: path from root to current
+        let rootURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+        
+        var path = url
+        var crumbs: [URL] = []
+        
+        while path != rootURL && path.path != "/" {
+            crumbs.insert(path, at: 0)
+            path = path.deletingLastPathComponent()
+        }
+        
+        breadcrumbs = crumbs
+        loadContents(of: url)
+    }
+    
+    private func navigateToRoot() {
+        let rootURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") ?? 
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
+        currentURL = rootURL
+        breadcrumbs = []
+        loadContents(of: rootURL)
+    }
+    
     #if os(macOS)
-    private func changeFolder() {
+    private func chooseRootFolder() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = false
         panel.allowsMultipleSelection = false
-        panel.title = "Select folder with audio files"
+        panel.title = "Select root directory"
         
         panel.begin { response in
-            guard response == .OK, let selectedURL = panel.url else { return }
-            print("[FileBrowser] User selected: \(selectedURL.path)")
-            UserDefaults.standard.set(selectedURL, forKey: "FreeDJ.musicRoot")
-            loadFiles(from: selectedURL)
+            guard response == .OK, let url = panel.url else { return }
+            print("[FileBrowser] User selected root: \(url.path)")
+            UserDefaults.standard.set(url, forKey: "FreeDJ.musicRoot")
+            navigateToRoot()
         }
     }
     #endif
