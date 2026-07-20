@@ -95,15 +95,17 @@ enum BPMAnalyzer {
 
     /// Returns beat timestamp fractions (0…1) relative to total duration,
     /// used by WaveformData to draw beat markers.
+    /// Marks only downbeats (every 4 beats in 4/4 time) for cleaner visual.
     static func beatTimestamps(buffer: AVAudioPCMBuffer, bpm: Double) -> [Double] {
         let sampleRate = buffer.format.sampleRate
         let duration   = Double(buffer.frameLength) / sampleRate
         let beatPeriod = 60.0 / bpm
+        let measurePeriod = beatPeriod * 4.0  // 4/4 time: 4 beats per measure
         var timestamps: [Double] = []
         var t = 0.0
         while t < duration {
             timestamps.append(t / duration)
-            t += beatPeriod
+            t += measurePeriod
         }
         return timestamps
     }
