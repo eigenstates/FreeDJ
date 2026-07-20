@@ -20,100 +20,77 @@ enum BPMAnalyzer {
             }
         }
 
-        // --- 2. Short-time energy per hop (improved: larger window for steady beat) ---
-        let hopSize    = Int(sampleRate * 0.023)   // ~23 ms hops (more typical for beat detection)
-        let windowSize = Int(sampleRate * 0.093)   // ~93 ms window
-        guard hopSize > 0, frameCount > windowSize else { return nil }
+        // --- 2. Compute RMS energy in short windows ---
+        let hopSize    = Int(sampleRate * 0.032)   // ~32 ms for steady beat detection
+        let windowSize = Int(sampleRate * 0.064)   // ~64 ms window
+        guard hopSize > 0, windowSize > 0, frameCount > windowSize else { return nil }
 
         let numHops = (frameCount - windowSize) / hopSize
-        guard numHops > 10 else { return nil }
+        guard numHops > 20 else { return nil }
         
         var energy  = [Float](repeating: 0, count: numHops)
         for i in 0..<numHops {
             let start = i * hopSize
+            let end = min(start + windowSize, frameCount)
             var sum: Float = 0
-            for j in start..<(start + windowSize) {
+            for j in start..<end {
                 sum += mono[j] * mono[j]
             }
-            energy[i] = sum / Float(windowSize)
+            energy[i] = sqrt(sum / Float(end - start))
         }
 
-        // --- 3. Normalize energy ---
-        let maxEnergy = energy.max() ?? 1e-6
-        if maxEnergy > 0 {
-            for i in 0..<numHops {
-                energy[i] = energy[i] / maxEnergy
+        // --- 3. Find local maxima (onset detection) ---
+        var onsets = [Float](repeating: 0, count: numHops)
+        let threshold = energy.reduce(0, +) / Float(numHops) * 0.5  // energy mean * 0.5
+        for i in 1..<(numHops - 1) {
+            if energy[i] > energy[i - 1] && energy[i] > energy[i + 1] && energy[i] > threshold {
+                onsets[i] = energy[i] - threshold
             }
         }
 
-        // --- 4. Improved onset detection: half-wave rectified difference with pre-emphasis ---
-        var onset = [Float](repeating: 0, count: numHops)
-        for i in 1..<numHops {
-            let diff = energy[i] - energy[i - 1]
-            onset[i] = diff > 0 ? diff : 0
-        }
-
-        // Apply temporal smoothing to onset (median filter-like effect)
-        let smoothedOnset = smoothArray(onset, windowSize: 2)
-
-        // --- 5. Autocorrelation of onset signal ---
-        let maxLag   = min(Int(Double(numHops) * 0.5), numHops - 10)
+        // --- 4. Simple autocorrelation on onset times ---
+        let maxLag = min(numHops / 2, Int(sampleRate / Double(hopSize) * 2.0))  // up to ~2 sec
         guard maxLag > 10 else { return nil }
         
-        var acf      = [Float](repeating: 0, count: maxLag)
-        let onsetMean = smoothedOnset.reduce(0, +) / Float(smoothedOnset.count)
-        
-        for lag in 0..<maxLag {
+        var acf = [Float](repeating: 0, count: maxLag)
+        for lag in 1..<maxLag {
             var sum: Float = 0
             var count = 0
             for i in 0..<(numHops - lag) {
-                sum += (smoothedOnset[i] - onsetMean) * (smoothedOnset[i + lag] - onsetMean)
+                sum += onsets[i] * onsets[i + lag]
                 count += 1
             }
             acf[lag] = count > 0 ? sum / Float(count) : 0
         }
 
-        // --- 6. Find dominant peak in BPM range 50–200 (wider range for electronic/hip-hop) ---
+        // --- 5. Find dominant peak in BPM range 60–200 ---
         let hopsPerSec = Double(sampleRate) / Double(hopSize)
         let lagForBPM: (Double) -> Int = { bpm in Int(hopsPerSec * 60.0 / bpm) }
 
-        let lagMin = lagForBPM(200)  // shortest period = highest BPM
-        let lagMax = lagForBPM(50)   // longest  period = lowest  BPM  (was 60, now 50)
-        guard lagMin < lagMax, lagMax < maxLag else { return nil }
+        let lagMin = lagForBPM(200)
+        let lagMax = lagForBPM(60)
+        guard lagMin > 0, lagMin < lagMax, lagMax < maxLag else { return nil }
 
-        var peakValue: Float = -Float.greatestFiniteMagnitude
-        var absoluteLag = lagMin
+        var peakValue: Float = 0
+        var bestLag = lagMin
+        
+        // Find peak with smoothing (check local neighborhood)
         for lag in lagMin...min(lagMax, maxLag - 1) {
-            if acf[lag] > peakValue {
-                peakValue = acf[lag]
-                absoluteLag = lag
+            let smoothed = (acf[max(lag - 1, 0)] + acf[lag] + acf[min(lag + 1, maxLag - 1)]) / 3.0
+            if smoothed > peakValue {
+                peakValue = smoothed
+                bestLag = lag
             }
         }
 
-        // --- 7. Relaxed confidence gate ---
-        let maxAcf = acf.max() ?? 0
-        let confidence = maxAcf > 0 ? peakValue / maxAcf : 0
-        guard confidence > 0.15 else { return nil }  // Balanced threshold (was 0.2, now 0.15)
-
-        // --- 8. Convert lag → BPM ---
-        let bpm = hopsPerSec * 60.0 / Double(absoluteLag)
-        guard bpm >= 70, bpm <= 200 else { return nil }  // Practical BPM range (80-200 is safe)
+        // --- 6. Convert lag → BPM with less strict requirements ---
+        let bpm = hopsPerSec * 60.0 / Double(bestLag)
+        
+        // Accept if in valid BPM range (much more permissive)
+        guard bpm >= 60, bpm <= 200 else { return nil }
+        
+        print("[BPM] Detected: \(Int(bpm)) BPM (peak value: \(peakValue), lag: \(bestLag))")
         return bpm.rounded()
-    }
-
-    /// Smooth an array with a simple moving average
-    private static func smoothArray(_ arr: [Float], windowSize: Int) -> [Float] {
-        guard windowSize > 0, arr.count > windowSize else { return arr }
-        var result = arr
-        let w = windowSize / 2
-        for i in w..<(arr.count - w) {
-            var sum: Float = 0
-            for j in (i - w)...(i + w) {
-                sum += arr[j]
-            }
-            result[i] = sum / Float(windowSize + 1)
-        }
-        return result
     }
 
     /// Returns beat timestamp fractions (0…1) relative to total duration,
