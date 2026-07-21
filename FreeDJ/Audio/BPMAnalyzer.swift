@@ -83,13 +83,12 @@ enum BPMAnalyzer {
             }
         }
 
-        // --- 6. Convert lag → BPM with less strict requirements ---
+        // --- 8. Convert lag → BPM with less strict requirements ---
         let bpm = hopsPerSec * 60.0 / Double(bestLag)
         
         // Accept if in valid BPM range (much more permissive)
         guard bpm >= 60, bpm <= 200 else { return nil }
         
-        print("[BPM] Detected: \(Int(bpm)) BPM (peak value: \(peakValue), lag: \(bestLag))")
         return bpm.rounded()
     }
 

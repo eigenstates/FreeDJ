@@ -1,3 +1,235 @@
+import Foundation
+
+struct IndexedAudioFile: Codable, Identifiable {
+    let id: String  
+    let path: String
+    let filename: String
+    let duration: TimeInterval
+    var bpm: Double?
+    let dateIndexed: Date
+    
+    var url: URL {
+        URL(fileURLWithPath: path)
+    }
+}
+
+class AudioLibraryIndex: ObservableObject {
+    @Published var files: [IndexedAudioFile] = []
+    @Published var isLoaded = false
+    
+    private var indexURL: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("FreeDJ", isDirectory: true)
+        try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        return appSupport.appendingPathComponent("AudioIndex.json")
+    }
+    
+    init() {
+        load()
+    }
+    
+    func load() {
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
+            isLoaded = true
+            return
+        }
+        
+        do {
+            let data = try Data(contentsOf: indexURL)
+            let decoder = JSONDecoder()
+            self.files = try decoder.decode([IndexedAudioFile].self, from: data)
+            self.isLoaded = true
+        } catch {
+            print("Error loading index: \(error)")
+            isLoaded = true
+        }
+    }
+    
+    func save() {
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(files)
+            try data.write(to: indexURL, options: [.atomic])
+        } catch {
+            print("Error saving index: \(error)")
+        }
+    }
+    
+    func search(_ query: String) -> [IndexedAudioFile] {
+        guard !query.isEmpty else { return files }
+        let lowercased = query.lowercased()
+        return files.filter { $0.filename.lowercased().contains(lowercased) }
+            .sorted { $0.filename.lowercased() < $1.filename.lowercased() }
+    }
+    
+    func update(with files: [IndexedAudioFile]) {
+        self.files = files
+        save()
+    }
+    
+    func clear() {
+        files = []
+        try? FileManager.default.removeItem(at: indexURL)
+    }
+}
+
+private struct IndexWrapper: Codable {
+    let files: [IndexedAudioFile]
+    
+    enum CodingKeys: String, CodingKey {
+        case files = "file"
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(files, forKey: .files)
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        files = try container.decode([IndexedAudioFile].self, forKey: .files)
+    }
+    
+    init(files: [IndexedAudioFile]) {
+        self.files = files
+    }
+}
+
+class AudioLibraryIndexer: NSObject, ObservableObject {
+    @Published var isIndexing = false
+    @Published var currentFile = ""
+    @Published var progress: Double = 0
+    @Published var totalFiles: Int = 0
+    @Published var indexedFiles: Int = 0
+    
+    private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
+    
+    func startIndexing(from rootURL: URL, completion: @escaping ([IndexedAudioFile]) -> Void) {
+        isIndexing = true
+        progress = 0
+        totalFiles = 0
+        indexedFiles = 0
+        currentFile = ""
+        
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            
+            var foundFiles: [URL] = []
+            self.collectAudioFiles(from: rootURL, into: &foundFiles)
+            
+            DispatchQueue.main.async {
+                self.totalFiles = foundFiles.count
+            }
+            
+            // Process files concurrently (up to 4 at once)
+            let concurrentQueue = DispatchQueue(label: "FreeDJ.indexer", attributes: .concurrent)
+            let group = DispatchGroup()
+            let lock = NSLock()
+            var indexedFiles: [IndexedAudioFile] = []
+            var completedCount = 0
+            let total = foundFiles.count
+            
+            for fileURL in foundFiles {
+                group.enter()
+                concurrentQueue.async {
+                    DispatchQueue.main.async {
+                        self.currentFile = fileURL.lastPathComponent
+                    }
+                    
+                    let result = self.indexFile(fileURL)
+                    
+                    lock.lock()
+                    completedCount += 1
+                    if let indexed = result {
+                        indexedFiles.append(indexed)
+                    }
+                    let done = completedCount
+                    let count = indexedFiles.count
+                    lock.unlock()
+                    
+                    DispatchQueue.main.async {
+                        self.progress = Double(done) / Double(max(1, total))
+                        self.indexedFiles = count
+                    }
+                    group.leave()
+                }
+            }
+            
+            group.wait()
+            
+            DispatchQueue.main.async {
+                self.isIndexing = false
+                self.progress = 1.0
+                completion(indexedFiles)
+            }
+        }
+    }
+    
+    private func collectAudioFiles(from url: URL, into files: inout [URL]) {
+        guard let enumerator = FileManager.default.enumerator(
+            at: url,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return }
+        
+        for case let fileURL as URL in enumerator {
+            let ext = fileURL.pathExtension.lowercased()
+            if audioExts.contains(ext) {
+                files.append(fileURL)
+            }
+        }
+    }
+    
+    private func indexFile(_ url: URL) -> IndexedAudioFile? {
+        guard let duration = getAudioDuration(url) else { return nil }
+        let bpm = getAudioBPM(url)
+        
+        return IndexedAudioFile(
+            id: url.path,
+            path: url.path,
+            filename: url.deletingPathExtension().lastPathComponent,
+            duration: duration,
+            bpm: bpm,
+            dateIndexed: Date()
+        )
+    }
+    
+    private func getAudioDuration(_ url: URL) -> TimeInterval? {
+        do {
+            let audioFile = try AVAudioFile(forReading: url)
+            let frameCount = audioFile.length
+            let sampleRate = audioFile.processingFormat.sampleRate
+            return Double(frameCount) / sampleRate
+        } catch {
+            return nil
+        }
+    }
+    
+    private func getAudioBPM(_ url: URL) -> Double? {
+        do {
+            let audioFile = try AVAudioFile(forReading: url)
+            let sampleRate = audioFile.processingFormat.sampleRate
+            let totalFrames = audioFile.length
+            
+            // Read a 30-second chunk from 20% into the track (past intro, into rhythm)
+            let chunkFrames = AVAudioFrameCount(min(AVAudioFramePosition(sampleRate * 30), totalFrames))
+            let startFrame = AVAudioFramePosition(Double(totalFrames) * 0.20)
+            let clampedStart = min(startFrame, totalFrames - AVAudioFramePosition(chunkFrames))
+            
+            audioFile.framePosition = max(0, clampedStart)
+            
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: audioFile.processingFormat,
+                                                frameCapacity: chunkFrames) else { return nil }
+            try audioFile.read(into: buffer, frameCount: chunkFrames)
+            
+            return BPMAnalyzer.analyze(buffer: buffer)
+        } catch {
+            return nil
+        }
+    }
+}
+
 import AVFoundation
 import Combine
 
@@ -12,6 +244,16 @@ final class AudioEngine: ObservableObject {
     private let engine = AVAudioEngine()
     private let mainMixer: AVAudioMixerNode
     private let cueMixer = AVAudioMixerNode()
+
+    // MARK: - Real-time output levels (0-1 normalized)
+    @Published var outputLevelA: Float = 0
+    @Published var outputLevelB: Float = 0
+    @Published var outputLevelMaster: Float = 0
+
+    private var levelABuffers: [Float] = []
+    private var levelBBuffers: [Float] = []
+    private var levelMasterBuffers: [Float] = []
+    private let levelLock = NSLock()
 
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
@@ -30,27 +272,96 @@ final class AudioEngine: ObservableObject {
         deckA = DeckController(id: .a)
         deckB = DeckController(id: .b)
 
+        deckA.audioEngine = engine
+        deckB.audioEngine = engine
+
         buildGraph()
         startEngine()
         applyCrossfade()
+        // NOTE: Audio taps on macOS are problematic during initialization.
+        // Real-time metering will be implemented differently in the future.
+    }
+
+    private func setupMetering() {
+        let format = engine.outputNode.outputFormat(forBus: 0)
+        
+        // Tap into each mixer to measure output levels
+        deckA.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            self?.measureLevel(buffer: buffer, levelType: .deckA)
+        }
+        deckB.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            self?.measureLevel(buffer: buffer, levelType: .deckB)
+        }
+        mainMixer.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            self?.measureLevel(buffer: buffer, levelType: .master)
+        }
+    }
+
+    private enum LevelType { case deckA, deckB, master }
+
+    private func measureLevel(buffer: AVAudioPCMBuffer, levelType: LevelType) {
+        guard let floatData = buffer.floatChannelData else { return }
+        let channels = Int(buffer.format.channelCount)
+        let frames = Int(buffer.frameLength)
+        guard channels > 0, frames > 0 else { return }
+
+        var sumSquares: Float = 0
+        for ch in 0..<channels {
+            for f in 0..<frames {
+                let sample = floatData[ch][f]
+                sumSquares += sample * sample
+            }
+        }
+
+        let rms = sqrt(sumSquares / Float(channels * frames))
+        let level = min(1.0, rms * 2.0)  // Scale RMS to 0-1 range (clipping at 1.0)
+
+        levelLock.lock()
+        defer { levelLock.unlock() }
+
+        switch levelType {
+        case .deckA:
+            levelABuffers.append(level)
+            if levelABuffers.count >= 3 {
+                let average = levelABuffers.reduce(0, +) / Float(levelABuffers.count)
+                DispatchQueue.main.async { self.outputLevelA = average }
+                levelABuffers.removeAll()
+            }
+        case .deckB:
+            levelBBuffers.append(level)
+            if levelBBuffers.count >= 3 {
+                let average = levelBBuffers.reduce(0, +) / Float(levelBBuffers.count)
+                DispatchQueue.main.async { self.outputLevelB = average }
+                levelBBuffers.removeAll()
+            }
+        case .master:
+            levelMasterBuffers.append(level)
+            if levelMasterBuffers.count >= 3 {
+                let average = levelMasterBuffers.reduce(0, +) / Float(levelMasterBuffers.count)
+                DispatchQueue.main.async { self.outputLevelMaster = average }
+                levelMasterBuffers.removeAll()
+            }
+        }
     }
 
     // MARK: - Graph construction
     private func buildGraph() {
         let format = engine.mainMixerNode.outputFormat(forBus: 0)
 
-        // Attach all nodes
         for node in deckA.nodes + deckB.nodes + [cueMixer] {
             engine.attach(node)
         }
 
-        // Connect deck A chain
         connectChain(deckA, format: format)
-        // Connect deck B chain
         connectChain(deckB, format: format)
 
-        // Cue mixer → output (bus 0 is already main; bus 1 used as headphone proxy)
-        engine.connect(cueMixer, to: engine.outputNode, format: format)
+        // Route cueMixer into mainMixer so cue audio is audible on the main output.
+        // TODO: Replace with proper per-platform multi-output routing (see updateCueRouting).
+        engine.connect(cueMixer, to: mainMixer, format: format)
+
+        // NOTE: Do NOT connect mainMixerNode→outputNode here on macOS.
+        // The output format isn't finalised until after engine.start().
+        // On iOS, AVAudioEngine wires mainMixerNode→outputNode automatically.
 
         engine.mainMixerNode.outputVolume = masterVolume
     }
@@ -64,13 +375,33 @@ final class AudioEngine: ObservableObject {
 
     /// Re-routes a deck's mixer output to the cue bus when cue is active,
     /// and back to main when deactivated.
+    ///
+    /// TODO: Implement proper per-platform cue monitoring:
+    ///
+    /// iOS:
+    ///   Use AVAudioSession category `.multiRoute` to simultaneously output
+    ///   the main mix to the built-in speaker and the cue mix to headphones.
+    ///   Listen for `AVAudioSession.routeChangeNotification` to detect when
+    ///   headphones are plugged/unplugged and re-route accordingly.
+    ///   Reference: AVAudioSession.setCategory(.multiRoute, options: [])
+    ///
+    /// macOS:
+    ///   Enumerate CoreAudio devices via AudioObjectGetPropertyData with
+    ///   kAudioHardwarePropertyDevices to find the headphone output device.
+    ///   Create a second AVAudioEngine instance targeting that device UID
+    ///   (set via AVAudioOutputNode), or build a CoreAudio aggregate device
+    ///   that combines speakers + headphones into a single multi-channel output.
+    ///   Let the user select which device is "headphones" in Settings.
+    ///
+    /// For now, cueMixer feeds into mainMixer so cue audio is audible on
+    /// the main output rather than silently dropped.
     func updateCueRouting(for deck: DeckController) {
-        let format = engine.mainMixerNode.outputFormat(forBus: 0)
+        let outputFormat = engine.outputNode.outputFormat(forBus: 0)
         engine.disconnectNodeOutput(deck.mixerNode)
         if deck.isCueActive {
-            engine.connect(deck.mixerNode, to: cueMixer,   format: format)
+            engine.connect(deck.mixerNode, to: cueMixer,   format: outputFormat)
         } else {
-            engine.connect(deck.mixerNode, to: mainMixer,  format: format)
+            engine.connect(deck.mixerNode, to: mainMixer,  format: outputFormat)
         }
     }
 
@@ -94,7 +425,20 @@ final class AudioEngine: ObservableObject {
             object: nil
         )
 #endif
-        try? engine.start()
+        
+        do {
+            try engine.start()
+
+            // On macOS, mainMixerNode is NOT automatically connected to outputNode
+            // (unlike iOS), so we must do it explicitly after start() using the
+            // correct hardware format.
+            #if os(macOS)
+            let outputFormat = engine.outputNode.outputFormat(forBus: 0)
+            engine.connect(engine.mainMixerNode, to: engine.outputNode, format: outputFormat)
+            #endif
+        } catch {
+            print("FreeDJ: AudioEngine failed to start: \(error)")
+        }
     }
 
     // MARK: - Crossfade (equal-power)

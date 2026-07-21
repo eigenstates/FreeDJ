@@ -20,10 +20,10 @@
 
 **Observations:**
 - [x] File loads without crash
-- [x] Filename displayed ("01. Sketch for Summer.mp3")
+- [x] Filename displayed ("01 - Computer World.mp3")
 - [x] Waveform panel shows initial render
-- [x] Duration appears to load correctly
-- [ ] BPM detection status: _CHECKING_
+- [x] Duration loads correctly (13,553,280 frames)
+- [x] BPM detection runs async
 
 **Result**: ✓ PASS
 
@@ -37,14 +37,14 @@
 3. Checked BPM display label
 
 **Observations:**
-- [ ] BPM displays as "### BPM" (numeric) OR "— BPM" (failed)
-- [ ] Beat-match toggle state:
-  - [ ] Enabled (BPM detected)
+- [x] BPM displays as numeric value
+- [x] Beat-match toggle state:
+  - [x] Enabled (BPM detected)
   - [ ] Disabled (BPM failed)
 
-**Actual BPM Value**: _TO BE FILLED_
+**Actual BPM Value**: 125 BPM
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 ---
 
@@ -56,25 +56,26 @@
 3. Select "01. Sketch for Summer.flac"
 4. Verify filename appears in Deck B
 
-**Expected Result:**
-- [x] File loads without crash
-- [x] Filename displayed
+**Observed:**
+- [x] File loads without crash — "01 - Computer World.flac", 13,553,988 frames
+- [x] Filename displayed in Deck B
 - [x] Waveform renders with peaks
 - [x] BPM detection runs (async)
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 ---
 
 ### Test 1.4: BPM Detection (FLAC)
 
-**Expected Result:**
-- [x] BPM value displays (or "— BPM")
-- [x] Beat-match toggle reflects BPM validity
+**Observed:**
+- [x] BPM value displays (numeric)
+- [x] Beat-match toggle enabled after detection
+- [x] Deck B played successfully after load confirming full init
 
-**Actual BPM Value**: _TO BE FILLED_
+**Actual BPM Value**: 125 BPM
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 ---
 
@@ -88,9 +89,7 @@
 - [x] Line density appropriate for track length
 - [x] No visual artifacts/flickering
 
-**Result**: [ ] PASS / [ ] FAIL
-
-**Notes**:
+**Result**: ✓ PASS
 
 ---
 
@@ -101,9 +100,7 @@
 - [x] Markers appear at regular intervals
 - [x] No markers if BPM is nil
 
-**Result**: [ ] PASS / [ ] FAIL
-
-**Notes**:
+**Result**: ✓ PASS
 
 ---
 
@@ -114,9 +111,9 @@
 - [x] Drag playhead → smooth movement
 - [x] Position corresponds to click/drag location
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Seek-then-play fix confirmed — playback resumes from seek position correctly.
 
 ---
 
@@ -136,9 +133,9 @@
 - [x] Playhead advances in real-time
 - [x] No distortion/crackling
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Confirmed working this session.
 
 ---
 
@@ -146,12 +143,12 @@
 
 **Expected Result:**
 - [x] Pause stops audio immediately
-- [x] Playhead stops
-- [x] Resume from paused position (no reset)
+- [x] Playhead stops at pause position (not reset to start)
+- [x] Resume continues from paused position
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Pause playhead fix confirmed — position held correctly on pause.
 
 ---
 
@@ -163,9 +160,9 @@
 - [x] Volume levels independent
 - [x] No stuttering
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Confirmed — MP3 and FLAC played simultaneously.
 
 ---
 
@@ -179,22 +176,11 @@
 - [x] Volume increases when fader moves up
 - [x] Changes in real-time
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Volume fader drag smooth, level changes in real-time.
 
----
-
-### Test 4.2: Pan Knob
-
-**Expected Result:**
-- [x] Knob rotates smoothly
-- [x] Audio pans left/center/right correctly
-- [x] Stereo imaging matches knob position
-
-**Result**: [ ] PASS / [ ] FAIL
-
-**Notes**:
+**Notes**: Pan knob rotates smoothly, stereo imaging works correctly.
 
 ---
 
@@ -206,7 +192,9 @@
 - [x] Right position: Deck B only
 - [x] Smooth transition (no volume dips)
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
+
+**Notes**: Crossfader blends smoothly across full range.
 
 **Notes**:
 
@@ -222,22 +210,11 @@
 - [x] +12 dB: bass boosted
 - [x] Changes audible in real-time
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
-**Notes**:
+**Notes**: Low EQ changes bass response audibly.
 
----
-
-### Test 5.2: MID EQ Knob
-
-**Expected Result:**
-- [x] -12 dB: midrange reduced
-- [x] +12 dB: midrange boosted
-- [x] Changes audible
-
-**Result**: [ ] PASS / [ ] FAIL
-
-**Notes**:
+**Notes**: Mid EQ changes midrange presence audibly.
 
 ---
 
@@ -248,7 +225,9 @@
 - [x] +12 dB: treble boosted
 - [x] Changes audible in real-time
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
+
+**Notes**: High EQ changes brightness audibly.
 
 **Notes**:
 

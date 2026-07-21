@@ -4,6 +4,8 @@
         "git commit": true,
         "pkill": true,
         "open": true,
-        "xcodebuild": true
+        "xcodebuild": true,
+        "tee": true,
+        "log": true
     }
 }

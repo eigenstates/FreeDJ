@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     let audioEngine: AudioEngine
+    @ObservedObject var libraryIndex: AudioLibraryIndex
 
     @StateObject private var waveformA: WaveformData
     @StateObject private var waveformB: WaveformData
@@ -16,8 +17,9 @@ struct ContentView: View {
     private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
     private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
 
-    init(audioEngine: AudioEngine) {
+    init(audioEngine: AudioEngine, libraryIndex: AudioLibraryIndex) {
         self.audioEngine = audioEngine
+        self.libraryIndex = libraryIndex
         _waveformA   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
         _waveformB   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
         _beatMatch   = StateObject(wrappedValue: BeatMatchController(deckA: audioEngine.deckA,
@@ -75,13 +77,13 @@ struct ContentView: View {
         .background(Color(white: 0.12))
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showBrowserA) {
-            FileBrowserView(deck: audioEngine.deckA)
+            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex)
         }
         .sheet(isPresented: $showBrowserB) {
-            FileBrowserView(deck: audioEngine.deckB)
+            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView()
+            SettingsView(libraryIndex: libraryIndex)
         }
         .sheet(isPresented: $showLearnMode) {
             LearnModeView(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB)

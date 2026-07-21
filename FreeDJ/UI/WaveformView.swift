@@ -16,16 +16,60 @@ struct WaveformView: View {
                 Color.black
 
                 if data.peaks.isEmpty {
-                    Text("No file loaded")
-                        .foregroundStyle(.gray)
-                        .font(.caption)
-                } else {
-                    Canvas { context, size in
-                        drawWaveform(context: context, size: size)
-                        drawBeatMarkers(context: context, size: size)
-                        drawPlayhead(context: context, size: size)
+                    if deck.isLoading {
+                        VStack(spacing: 6) {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                            Text("Loading — \(deck.fileName.isEmpty ? "file" : deck.fileName)")
+                                .foregroundStyle(.gray)
+                                .font(.caption)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .padding(.horizontal, 12)
+                        }
+                    } else if data.isProcessingWaveform {
+                        VStack(spacing: 6) {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                            Text("Processing waveform")
+                                .foregroundStyle(.gray)
+                                .font(.caption)
+                        }
+                    } else {
+                        Text("No file loaded")
+                            .foregroundStyle(.gray)
+                            .font(.caption)
                     }
-                    .gesture(playheadDrag(in: geo.size))
+                } else {
+                    ZStack(alignment: .bottomLeading) {
+                        Canvas { context, size in
+                            drawWaveform(context: context, size: size)
+                            // Beat markers commented out — preserved for future use
+                            // drawBeatMarkers(context: context, size: size)
+                            drawPlayhead(context: context, size: size)
+                        }
+                        .gesture(playheadDrag(in: geo.size))
+                        
+                        // Time overlays
+                        HStack {
+                            // Elapsed time (left)
+                            Text(formatTime(deck.currentPosition))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white.opacity(0.85))
+                                .padding(.leading, 8)
+                                .padding(.bottom, 4)
+                            
+                            Spacer()
+                            
+                            // Time remaining (right)
+                            let remaining = max(0, deck.duration - deck.currentPosition)
+                            Text("-\(formatTime(remaining))")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white.opacity(0.85))
+                                .padding(.trailing, 8)
+                                .padding(.bottom, 4)
+                        }
+                    }
                 }
             }
         }
@@ -86,6 +130,13 @@ struct WaveformView: View {
         guard width > 0 else { return }
         let fraction = Double(x / width).clamped(to: 0...1)
         deck.seekTo(fraction: fraction)
+    }
+
+    private func formatTime(_ seconds: Double) -> String {
+        let totalSeconds = Int(seconds)
+        let mins = totalSeconds / 60
+        let secs = totalSeconds % 60
+        return String(format: "%d:%02d", mins, secs)
     }
 }
 

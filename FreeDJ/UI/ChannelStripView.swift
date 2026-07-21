@@ -51,8 +51,23 @@ struct ChannelStripView: View {
 
             // Transport row
             HStack(spacing: 12) {
+                // Rewind to beginning
+                Button(action: { 
+                    deck.rewindToBeginning() 
+                }) {
+                    Image(systemName: "backward.end.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(accentColor)
+                        .frame(width: 44, height: 36)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+
                 // Play / Pause
-                Button(action: { deck.togglePlayPause() }) {
+                Button(action: { 
+                    deck.togglePlayPause() 
+                }) {
                     Image(systemName: deck.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 18))
                         .foregroundStyle(accentColor)
