@@ -25,6 +25,11 @@ struct FreeDJApp: App {
     @StateObject private var midiManager = MIDIInputManager()
     
     @State private var showLibraryScanFlow = false
+#if os(iOS)
+    @State private var showBrowserA = false
+    @State private var showBrowserB = false
+    @State private var showSettings = false
+#endif
     
     init() {
         print("🚀 FreeDJApp.init() called...")
@@ -83,34 +88,155 @@ struct FreeDJApp: App {
     @ViewBuilder
     var mainContentView: some View {
 #if os(iOS)
-        // iOS: landscape-only layout
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text("FreeDJ")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                Spacer()
-                Button("Settings") { /* TODO */ }
-                    .font(.system(size: 11))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.gray.opacity(0.3))
-                    .cornerRadius(4)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(Color(white: 0.08))
+        // iOS: landscape-only DJ interface
+        ZStack {
+            Color(white: 0.12).ignoresSafeArea()
             
-            Spacer()
-            Text("iOS UI - Coming Soon")
-                .font(.headline)
-                .foregroundStyle(.cyan)
-            Spacer()
+            HStack(spacing: 4) {
+                // LEFT DECK
+                VStack(spacing: 2) {
+                    Text("DECK A")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.cyan)
+                    
+                    Spacer()
+                    
+                    Button("📁 Load") { }
+                        .font(.system(size: 10))
+                        .padding(6)
+                        .background(Color(white: 0.15))
+                        .cornerRadius(4)
+                    
+                    HStack(spacing: 4) {
+                        Button("▶") { audioEngine.deckA.togglePlayPause() }
+                            .font(.system(size: 12, weight: .bold))
+                            .frame(width: 28, height: 28)
+                            .background(Color(red: 0.17, green: 0.5, blue: 1.0))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                        
+                        Button("🎧") { audioEngine.deckA.isCueActive.toggle() }
+                            .font(.system(size: 12))
+                            .frame(width: 28, height: 28)
+                            .background(Color(white: 0.15))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                        
+                        Button("⏮") { audioEngine.deckA.rewindToBeginning() }
+                            .font(.system(size: 12))
+                            .frame(width: 28, height: 28)
+                            .background(Color(white: 0.15))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                    }
+                }
+                .padding(4)
+                .background(Color(white: 0.08))
+                .cornerRadius(4)
+                
+                // MASTER SECTION
+                VStack(spacing: 4) {
+                    HStack(spacing: 4) {
+                        Button("L") { showBrowserA = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
+                        Button("R") { showBrowserB = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
+                        Spacer()
+                        Button("⚙") { showSettings = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
+                    }
+                    .padding(4)
+                    .background(Color(white: 0.06))
+                    .cornerRadius(4)
+                    
+                    VStack(spacing: 2) {
+                        Text("MASTER").font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+                        Slider(value: Binding(get: { audioEngine.masterVolume }, set: { audioEngine.masterVolume = $0 }), in: 0...1)
+                            .tint(.cyan)
+                    }
+                    .padding(4)
+                    .background(Color(white: 0.06))
+                    .cornerRadius(4)
+                    
+                    VStack(spacing: 2) {
+                        Text("CROSSFADER").font(.system(size: 9, weight: .bold)).foregroundStyle(.cyan)
+                        Slider(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }), in: -1...1)
+                            .tint(.cyan)
+                        HStack {
+                            Text("A").font(.system(size: 8)).foregroundStyle(.cyan)
+                            Spacer()
+                            Text("B").font(.system(size: 8)).foregroundStyle(.orange)
+                        }
+                    }
+                    .padding(4)
+                    .background(Color(white: 0.06))
+                    .cornerRadius(4)
+                    
+                    Spacer()
+                }
+                .frame(maxWidth: 80)
+                
+                // RIGHT DECK
+                VStack(spacing: 2) {
+                    Text("DECK B")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.orange)
+                    
+                    Spacer()
+                    
+                    Button("📁 Load") { }
+                        .font(.system(size: 10))
+                        .padding(6)
+                        .background(Color(white: 0.15))
+                        .cornerRadius(4)
+                    
+                    HStack(spacing: 4) {
+                        Button("▶") { audioEngine.deckB.togglePlayPause() }
+                            .font(.system(size: 12, weight: .bold))
+                            .frame(width: 28, height: 28)
+                            .background(Color(red: 1.0, green: 0.5, blue: 0.0))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                        
+                        Button("🎧") { audioEngine.deckB.isCueActive.toggle() }
+                            .font(.system(size: 12))
+                            .frame(width: 28, height: 28)
+                            .background(Color(white: 0.15))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                        
+                        Button("⏮") { audioEngine.deckB.rewindToBeginning() }
+                            .font(.system(size: 12))
+                            .frame(width: 28, height: 28)
+                            .background(Color(white: 0.15))
+                            .foregroundStyle(.white)
+                            .cornerRadius(4)
+                    }
+                }
+                .padding(4)
+                .background(Color(white: 0.08))
+                .cornerRadius(4)
+            }
+            .padding(4)
         }
-        .background(Color(white: 0.12).ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showLibraryScanFlow) {
+            LibraryScanFlowView(indexer: indexer, onComplete: { indexedFiles in
+                if let files = indexedFiles {
+                    libraryIndex.update(with: files)
+                }
+                showLibraryScanFlow = false
+            })
+        }
 #else
         // macOS: full DJ interface
         ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
+            .frame(minWidth: 1100, minHeight: 700)
+            .sheet(isPresented: $showLibraryScanFlow) {
+                LibraryScanFlowView(indexer: indexer, onComplete: { indexedFiles in
+                    if let files = indexedFiles {
+                        libraryIndex.update(with: files)
+                    }
+                    showLibraryScanFlow = false
+                })
+            }
 #endif
     }
     
