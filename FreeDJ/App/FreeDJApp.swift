@@ -42,30 +42,24 @@ struct FreeDJApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-#if os(iOS)
-                ContentView_iOS(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
-#else
-                ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
-#endif
-            }
-            .environmentObject(audioEngine)
-            .environmentObject(libraryIndex)
-            .environmentObject(midiManager)
-            .sheet(isPresented: $showLibraryScanFlow) {
-                LibraryScanFlowView(
-                    indexer: indexer,
-                    onComplete: { indexedFiles in
-                        if let files = indexedFiles {
-                            libraryIndex.update(with: files)
+            mainContentView
+                .environmentObject(audioEngine)
+                .environmentObject(libraryIndex)
+                .environmentObject(midiManager)
+                .sheet(isPresented: $showLibraryScanFlow) {
+                    LibraryScanFlowView(
+                        indexer: indexer,
+                        onComplete: { indexedFiles in
+                            if let files = indexedFiles {
+                                libraryIndex.update(with: files)
+                            }
+                            showLibraryScanFlow = false
                         }
-                        showLibraryScanFlow = false
-                    }
-                )
-            }
-            .onAppear { checkFirstLaunch() }
+                    )
+                }
+                .onAppear { checkFirstLaunch() }
 #if os(macOS)
-            .frame(minWidth: 1100, minHeight: 700)
+                .frame(minWidth: 1100, minHeight: 700)
 #endif
         }
 #if os(macOS)
@@ -83,6 +77,40 @@ struct FreeDJApp: App {
                 .keyboardShortcut("o", modifiers: [.command, .shift])
             }
         }
+#endif
+    }
+    
+    @ViewBuilder
+    var mainContentView: some View {
+#if os(iOS)
+        // iOS: landscape-only layout
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text("FreeDJ")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button("Settings") { /* TODO */ }
+                    .font(.system(size: 11))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.gray.opacity(0.3))
+                    .cornerRadius(4)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Color(white: 0.08))
+            
+            Spacer()
+            Text("iOS UI - Coming Soon")
+                .font(.headline)
+                .foregroundStyle(.cyan)
+            Spacer()
+        }
+        .background(Color(white: 0.12).ignoresSafeArea())
+#else
+        // macOS: full DJ interface
+        ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
 #endif
     }
     
@@ -167,16 +195,22 @@ struct LibraryScanFlowView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+#if os(macOS)
                 .toggleStyle(.checkbox)
+#endif
                 .onReceive(Just(dontShowAgain)) { value in
                     UserDefaults.standard.set(value, forKey: "FreeDJ.suppressIndexPrompt")
                 }
                 Spacer()
                 Button("Not Now") { onComplete(nil) }
+#if os(macOS)
                     .keyboardShortcut(.escape)
+#endif
                 Button("Index Library") { startIndexing() }
                     .buttonStyle(.borderedProminent)
+#if os(macOS)
                     .keyboardShortcut(.return)
+#endif
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 20)
@@ -296,7 +330,9 @@ struct FirstLaunchPromptView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+#if os(macOS)
                 .toggleStyle(.checkbox)
+#endif
                 .onReceive(Just(dontShowAgain)) { value in
                     UserDefaults.standard.set(value, forKey: "FreeDJ.suppressIndexPrompt")
                 }
@@ -306,7 +342,9 @@ struct FirstLaunchPromptView: View {
                 Button("Not Now") {
                     onSkip()
                 }
+#if os(macOS)
                 .keyboardShortcut(.escape)
+#endif
                 
                 Button("Index Library") {
                     onIndex()
