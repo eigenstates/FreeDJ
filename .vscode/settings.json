@@ -6,6 +6,7 @@
         "open": true,
         "xcodebuild": true,
         "tee": true,
-        "log": true
+        "log": true,
+        "killall": true
     }
 }

@@ -242,10 +242,10 @@
 - [x] Playheads advance independently
 - [x] Audible tempo difference
 
-**Deck A BPM**: ___  
-**Deck B BPM**: ___
+**Deck A BPM**: 125 BPM  
+**Deck B BPM**: 125 BPM
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 **Notes**:
 
@@ -329,7 +329,7 @@
 - [x] Audio files show music icon
 - [x] File extensions visible
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 **Notes**:
 
@@ -342,7 +342,9 @@
 - [x] Can sort by Name or Date
 - [x] File extensions visible
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ⊘ SKIP
+
+**Notes**: List tab not implemented in current file browser
 
 **Notes**:
 
@@ -354,7 +356,7 @@
 - [x] Can select new directory
 - [x] Browser reloads with new files
 
-**Result**: [ ] PASS / [ ] FAIL
+**Result**: ✓ PASS
 
 **Notes**:
 

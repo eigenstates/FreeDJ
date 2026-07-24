@@ -73,11 +73,14 @@ struct LibraryIndexingView: View {
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var mapper = ControlMapper()
+    @ObservedObject var controlMapper: ControlMapper
+    let midiManager: MIDIInputManager
     @ObservedObject var libraryIndex: AudioLibraryIndex
     @StateObject private var indexer = AudioLibraryIndexer()
     
     @State private var showIndexing = false
+    @State private var showMIDILearning = false
+    @State private var midiLearning: MIDILearningMode?
 
     var body: some View {
         NavigationStack {
@@ -143,10 +146,18 @@ struct SettingsView: View {
                 }
 #endif
                 Section("Controls") {
+                    Button("Setup MIDI Controller") {
+                        midiLearning = MIDILearningMode(mapper: controlMapper, midiManager: midiManager)
+                        midiLearning?.startLearning()
+                        showMIDILearning = true
+                    }
+                    
                     Button("Reset All Mappings to Defaults", role: .destructive) {
-                        mapper.resetToDefaults()
+                        controlMapper.resetToDefaults()
                     }
                 }
+                
+                MIDIMonitorView(mapper: controlMapper)
 
                 Section("About") {
                     LabeledContent("Version", value: appVersion)
@@ -166,6 +177,16 @@ struct SettingsView: View {
                     showIndexing = false
                 }
                 .interactiveDismissDisabled(indexer.isIndexing)
+            }
+            .sheet(isPresented: $showMIDILearning) {
+                if let learningMode = midiLearning {
+                    MIDILearningView(learningMode: learningMode)
+                        .onReceive(learningMode.$isLearning) { isLearning in
+                            if !isLearning {
+                                showMIDILearning = false
+                            }
+                        }
+                }
             }
         }
         .preferredColorScheme(.dark)
@@ -212,4 +233,359 @@ struct SettingsView: View {
         }
     }
 #endif
+}
+
+// MARK: - MIDI Learning View
+
+struct MIDILearningView: View {
+    @ObservedObject var learningMode: MIDILearningMode
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            // Progress
+            VStack(alignment: .leading, spacing: 8) {
+                Text("MIDI Learning Mode")
+                    .font(.title2)
+                    .bold()
+                
+                ProgressView(value: Double(learningMode.currentControlIndex), total: Double(learningMode.controlQueue.count))
+                    .tint(.blue)
+                
+                HStack {
+                    Text("Control \(learningMode.currentControlIndex + 1) of \(learningMode.controlQueue.count)")
+                        .font(.caption)
+                        .foregroundStyle(.gray)
+                    Spacer()
+                    Text("✓ \(learningMode.successCount) | ⊘ \(learningMode.skipCount)")
+                        .font(.caption)
+                        .foregroundStyle(.gray)
+                }
+            }
+            
+            Divider()
+            
+            // Current control info
+            VStack(alignment: .center, spacing: 12) {
+                if let control = learningMode.currentControl {
+                    Text("Assign MIDI to:")
+                        .font(.caption)
+                        .foregroundStyle(.gray)
+                    
+                    Text(control.displayName)
+                        .font(.headline)
+                        .bold()
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(8)
+                    
+                    // Control type guidance
+                    VStack(alignment: .center, spacing: 8) {
+                        if control.controlType == .continuous {
+                            HStack(spacing: 8) {
+                                Image(systemName: "slider.horizontal.3")
+                                    .foregroundStyle(.orange)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Continuous Control")
+                                        .font(.caption)
+                                        .fontWeight(.semibold)
+                                    Text("Move a knob or fader (0-127)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                }
+                            }
+                        } else {
+                            HStack(spacing: 8) {
+                                Image(systemName: "button.programmable")
+                                    .foregroundStyle(.cyan)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Toggle Control")
+                                        .font(.caption)
+                                        .fontWeight(.semibold)
+                                    Text("Press a button or key")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                }
+                            }
+                        }
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(Color.gray.opacity(0.05))
+                    .cornerRadius(6)
+                }
+            }
+            
+            Spacer()
+            
+            // MIDI Input Display
+            VStack(spacing: 8) {
+                if let midi = learningMode.receivedMIDI {
+                    VStack(alignment: .center, spacing: 8) {
+                        Text("✓ Received:")
+                            .font(.caption)
+                            .foregroundStyle(.gray)
+                        
+                        Text(midi)
+                            .font(.system(.body, design: .monospaced))
+                            .bold()
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.green.opacity(0.15))
+                            .cornerRadius(8)
+                        
+                        Text("Accept this mapping?")
+                            .font(.caption)
+                            .foregroundStyle(.gray)
+                    }
+                } else {
+                    VStack(alignment: .center, spacing: 8) {
+                        Text("Waiting for MIDI input...")
+                            .font(.body)
+                            .foregroundStyle(.gray)
+                        
+                        ProgressView()
+                            .scaleEffect(1.2)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.gray.opacity(0.1))
+                    .cornerRadius(8)
+                }
+            }
+            
+            Spacer()
+            
+            // Debug section - show all received CC numbers
+            if !learningMode.allReceivedCCs.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("📊 Detected CC Numbers")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                        Spacer()
+                        Text("(\(learningMode.allReceivedCCs.count) unique)")
+                            .font(.caption2)
+                            .foregroundStyle(.gray)
+                    }
+                    
+                    let sortedCCs = learningMode.allReceivedCCs.sorted()
+                    let ccText = sortedCCs.map { String($0) }.joined(separator: ", ")
+                    Text(ccText)
+                        .font(.caption2)
+                        .monospaced()
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                    
+                    Divider()
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Recent MIDI Events")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                        
+                        ForEach(learningMode.debugMIDILog.prefix(5), id: \.self) { entry in
+                            Text(entry)
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundStyle(.cyan)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Color.black.opacity(0.2))
+                .cornerRadius(6)
+            }
+            
+            Spacer()
+            
+            // Action Buttons
+            HStack(spacing: 12) {
+                Button(action: { learningMode.skipControl() }) {
+                    Label("Skip", systemImage: "arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                
+                if learningMode.receivedMIDI != nil {
+                    Button(action: { learningMode.rejectMapping() }) {
+                        Label("Reject", systemImage: "xmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    
+                    Button(action: { learningMode.acceptMapping() }) {
+                        Label("Accept", systemImage: "checkmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                }
+            }
+        }
+        .padding()
+        .frame(minWidth: 400, minHeight: 350)
+        .alert("Control Already Mapped", isPresented: $learningMode.showDuplicateWarning) {
+            Button("Cancel", role: .cancel) {
+                learningMode.cancelOverwrite()
+            }
+            Button("Overwrite", role: .destructive) {
+                learningMode.confirmOverwriteMapping()
+            }
+        } message: {
+            Text("This MIDI input is already mapped to another control. Overwrite the existing mapping?")
+        }
+    }
+}
+
+// MARK: - MIDI Monitor View
+
+struct MIDIMonitorView: View {
+    @ObservedObject var mapper: ControlMapper
+    
+    var body: some View {
+        Section("MIDI Monitor") {
+            VStack(alignment: .leading, spacing: 12) {
+                // Last MIDI Received
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Last MIDI Input")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.gray)
+                    
+                    if let last = mapper.lastMIDIReceived {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Control:")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                    Text("CC#\(last.cc) Channel \(last.channel)")
+                                        .font(.system(.body, design: .monospaced))
+                                        .fontWeight(.semibold)
+                                }
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text("Value:")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                    Text("\(last.value)/127")
+                                        .font(.system(.body, design: .monospaced))
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(.cyan)
+                                }
+                            }
+                            
+                            Divider()
+                            
+                            HStack(spacing: 6) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(.green)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Mapped to:")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                    Text(last.target)
+                                        .font(.caption)
+                                        .fontWeight(.semibold)
+                                }
+                                Spacer()
+                            }
+                        }
+                        .padding(10)
+                        .background(Color.green.opacity(0.1))
+                        .cornerRadius(6)
+                    } else {
+                        HStack(spacing: 8) {
+                            Image(systemName: "antenna.radiowaves.left.and.right")
+                                .foregroundStyle(.orange)
+                            Text("Waiting for MIDI input...")
+                                .font(.caption)
+                                .foregroundStyle(.gray)
+                            Spacer()
+                        }
+                        .padding(10)
+                        .background(Color.orange.opacity(0.05))
+                        .cornerRadius(6)
+                    }
+                }
+                
+                // MIDI Mappings List
+                if !mapper.midiMappings.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Active MIDI Mappings")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.gray)
+                            Spacer()
+                            Text("(\(mapper.midiMappings.count))")
+                                .font(.caption2)
+                                .foregroundStyle(.cyan)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(mapper.midiMappings, id: \.source) { mapping in
+                                HStack(spacing: 8) {
+                                    Text(mapping.source)
+                                        .font(.system(.caption, design: .monospaced))
+                                        .foregroundStyle(.orange)
+                                        .frame(width: 80, alignment: .leading)
+                                    
+                                    Image(systemName: "arrow.right")
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                    
+                                    Text(mapping.target)
+                                        .font(.caption)
+                                        .foregroundStyle(.cyan)
+                                    
+                                    Spacer()
+                                }
+                                .padding(6)
+                                .background(Color.gray.opacity(0.03))
+                                .cornerRadius(4)
+                            }
+                        }
+                        .padding(8)
+                        .background(Color.black.opacity(0.2))
+                        .cornerRadius(6)
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundStyle(.yellow)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("No MIDI Mappings")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                            Text("Use 'Setup MIDI Controller' to add mappings")
+                                .font(.caption2)
+                                .foregroundStyle(.gray)
+                        }
+                        Spacer()
+                    }
+                    .padding(10)
+                    .background(Color.yellow.opacity(0.05))
+                    .cornerRadius(6)
+                }
+                
+                // Hint text
+                HStack(spacing: 6) {
+                    Image(systemName: "info.circle")
+                        .font(.caption2)
+                        .foregroundStyle(.blue)
+                    Text("Move your MIDI controller to see live feedback above")
+                        .font(.caption2)
+                        .foregroundStyle(.blue)
+                    Spacer()
+                }
+                .padding(8)
+                .background(Color.blue.opacity(0.05))
+                .cornerRadius(4)
+            }
+        }
+    }
 }

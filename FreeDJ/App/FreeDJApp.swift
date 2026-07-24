@@ -6,14 +6,30 @@ struct FreeDJApp: App {
     @StateObject private var audioEngine = AudioEngine()
     @StateObject private var libraryIndex = AudioLibraryIndex()
     @StateObject private var indexer = AudioLibraryIndexer()
+    @StateObject private var midiManager = MIDIInputManager()
     
     @State private var showLibraryScanFlow = false
+    
+    init() {
+        print("🚀 FreeDJApp.init() called...")
+        let logFile = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("FreeDJ", isDirectory: true)
+            .appendingPathComponent("debug.log")
+        do {
+            let content = try String(contentsOf: logFile, encoding: .utf8)
+            let updated = content + "\n🚀 FreeDJApp.init() called"
+            try updated.write(to: logFile, atomically: true, encoding: .utf8)
+        } catch {
+            try? "🚀 FreeDJApp.init() called (new file)".write(to: logFile, atomically: true, encoding: .utf8)
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex)
+            ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
                 .environmentObject(audioEngine)
                 .environmentObject(libraryIndex)
+                .environmentObject(midiManager)
                 .sheet(isPresented: $showLibraryScanFlow) {
                     LibraryScanFlowView(
                         indexer: indexer,

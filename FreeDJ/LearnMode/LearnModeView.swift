@@ -11,6 +11,7 @@ struct LearnModeView: View {
     @State private var currentIndex: Int = 0
     @State private var lastCaptured: String = "Waiting…"
     @State private var finished = false
+    @State private var captureInProgress = false  // Debounce flag
 
     private var controls: [ControlTarget] { ControlTarget.allCases }
     private var currentControl: ControlTarget? {
@@ -102,25 +103,35 @@ struct LearnModeView: View {
     // MARK: - MIDI Capture
     private func setupMIDICapture() {
         midi.onCC = { ch, cc, _ in
-            guard let ctrl = currentControl else { return }
+            guard !self.captureInProgress, let ctrl = self.currentControl else { return }
+            self.captureInProgress = true
             let src = MappingSource.midiCC(channel: ch, cc: cc)
-            mapper.assign(source: src, to: ctrl)
-            lastCaptured = "CC#\(cc) ch\(ch)"
-            advance()
+            self.mapper.assign(source: src, to: ctrl)
+            self.lastCaptured = "CC#\(cc) ch\(ch)"
+            // Don't auto-advance - user must click Skip or use prev/next buttons
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self.captureInProgress = false
+            }
         }
         midi.onNoteOn = { ch, note, _ in
-            guard let ctrl = currentControl else { return }
+            guard !self.captureInProgress, let ctrl = self.currentControl else { return }
+            self.captureInProgress = true
             let src = MappingSource.midiNote(channel: ch, note: note)
-            mapper.assign(source: src, to: ctrl)
-            lastCaptured = "Note \(note) ch\(ch)"
-            advance()
+            self.mapper.assign(source: src, to: ctrl)
+            self.lastCaptured = "Note \(note) ch\(ch)"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self.captureInProgress = false
+            }
         }
         midi.onTransport = { type in
-            guard let ctrl = currentControl else { return }
+            guard !self.captureInProgress, let ctrl = self.currentControl else { return }
+            self.captureInProgress = true
             let src = MappingSource.midiTransport(type: type)
-            mapper.assign(source: src, to: ctrl)
-            lastCaptured = "Transport: \(type.rawValue)"
-            advance()
+            self.mapper.assign(source: src, to: ctrl)
+            self.lastCaptured = "Transport: \(type.rawValue)"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self.captureInProgress = false
+            }
         }
     }
 

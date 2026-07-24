@@ -3,9 +3,7 @@ import SwiftUI
 /// Horizontal crossfader: A ◄─────●─────► B
 struct CrossfaderView: View {
     @Binding var value: Float   // −1 (A) … 0 (equal) … +1 (B)
-
-    @State private var dragStartX: CGFloat = 0
-    @State private var dragStartValue: Float = 0
+    @GestureState private var dragX: CGFloat? = nil  // Mouse X position during drag, nil when not dragging
 
     var body: some View {
         VStack(spacing: 4) {
@@ -14,7 +12,13 @@ struct CrossfaderView: View {
                 .foregroundStyle(.gray)
 
             GeometryReader { geo in
-                let thumbX = CGFloat((Double(value) + 1) / 2) * geo.size.width
+                // During drag, calculate from mouse position; otherwise use binding value
+                let displayValue = dragX.map { x -> Float in
+                    let normalized = Float(x / geo.size.width) * 2 - 1
+                    return min(1, max(-1, normalized))
+                } ?? value
+                
+                let thumbCenterX = CGFloat((Double(displayValue) + 1) / 2) * geo.size.width
 
                 ZStack(alignment: .leading) {
                     // Track
@@ -28,21 +32,22 @@ struct CrossfaderView: View {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(Color.white)
                         .frame(width: 20, height: 24)
-                        .offset(x: thumbX - 10)
+                        .offset(x: thumbCenterX - 10)
                 }
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            if drag.startLocation == drag.location {
-                                dragStartX = drag.location.x
-                                dragStartValue = value
-                            }
-                            let delta = Float((drag.location.x - dragStartX) / geo.size.width) * 2
-                            value = min(1, max(-1, dragStartValue + delta))
+                        .updating($dragX) { drag, x, _ in
+                            // Clamp X to track bounds
+                            x = max(0, min(drag.location.x, geo.size.width))
+                        }
+                        .onEnded { drag in
+                            let clampedX = max(0, min(drag.location.x, geo.size.width))
+                            let normalized = Float(clampedX / geo.size.width) * 2 - 1
+                            value = min(1, max(-1, normalized))
                         }
                 )
-                .onTapGesture { value = 0 }  // double-tap resets (tap center)
+                .onTapGesture { value = 0 }
             }
             .frame(height: 24)
 

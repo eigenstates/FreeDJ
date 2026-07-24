@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     let audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
+    let midiManager: MIDIInputManager
 
     @StateObject private var waveformA: WaveformData
     @StateObject private var waveformB: WaveformData
@@ -17,13 +18,16 @@ struct ContentView: View {
     private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
     private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
 
-    init(audioEngine: AudioEngine, libraryIndex: AudioLibraryIndex) {
+    init(audioEngine: AudioEngine, libraryIndex: AudioLibraryIndex, midiManager: MIDIInputManager) {
+        print("📺 ContentView initializing...")
         self.audioEngine = audioEngine
         self.libraryIndex = libraryIndex
+        self.midiManager = midiManager
         _waveformA   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
         _waveformB   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
         _beatMatch   = StateObject(wrappedValue: BeatMatchController(deckA: audioEngine.deckA,
                                                                       deckB: audioEngine.deckB))
+        print("✓ ContentView initialized, about to create ControlMapper...")
     }
 
     var body: some View {
@@ -35,6 +39,15 @@ struct ContentView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                 Spacer()
+                Button("Debug") {
+                    // Test MIDI dispatch without actual MIDI
+                    var cf = audioEngine.crossfader
+                    controlMapper.handleCC(cc: 12, midiChannel: 1, value: 64, deckA: audioEngine.deckA, deckB: audioEngine.deckB, crossfader: &cf)
+                    audioEngine.crossfader = cf
+                    print("✅ DEBUG: Manual CC#12 test sent")
+                }
+                .buttonStyle(ToolbarButtonStyle())
+                .font(.system(size: 11))
                 Button("Settings") { showSettings = true }
                     .buttonStyle(ToolbarButtonStyle())
                 Button("Learn") { showLearnMode = true }
@@ -70,9 +83,14 @@ struct ContentView: View {
             .padding(.top, 8)
 
             // ── Crossfader ────────────────────────────────────────────────────
-            CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
-                .padding(.vertical, 12)
-                .background(Color(white: 0.08))
+            HStack {
+                Spacer()
+                CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
+                    .frame(maxWidth: 400)
+                Spacer()
+            }
+            .padding(.vertical, 12)
+            .background(Color(white: 0.08))
         }
         .background(Color(white: 0.12))
         .preferredColorScheme(.dark)
@@ -83,23 +101,42 @@ struct ContentView: View {
             FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView(libraryIndex: libraryIndex)
+            SettingsView(controlMapper: controlMapper, midiManager: midiManager, libraryIndex: libraryIndex)
         }
         .sheet(isPresented: $showLearnMode) {
             LearnModeView(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB)
         }
-        // Wire up cue routing callbacks
+        // Wire up cue routing callbacks and MIDI control dispatch
         .onAppear {
             audioEngine.deckA.onCueChanged = { [weak audioEngine] deck in audioEngine?.updateCueRouting(for: deck) }
             audioEngine.deckB.onCueChanged = { [weak audioEngine] deck in audioEngine?.updateCueRouting(for: deck) }
+            
+            // Wire MIDI input to control mapper
+            midiManager.onCC = { [weak controlMapper, weak audioEngine] channel, cc, value in
+                guard let mapper = controlMapper, let engine = audioEngine else { return }
+                var crossfader = engine.crossfader
+                mapper.handleCC(cc: cc, midiChannel: channel, value: value,
+                               deckA: engine.deckA, deckB: engine.deckB,
+                               crossfader: &crossfader,
+                               onFileBrowserBack: { /* TODO: Navigate up directory in file browser */ },
+                               openBrowserA: { self.showBrowserA = true },
+                               openBrowserB: { self.showBrowserB = true })
+                engine.crossfader = crossfader
+            }
         }
         // macOS menu bar shortcuts
         .onReceive(NotificationCenter.default.publisher(for: .openFileDeckA)) { _ in showBrowserA = true }
         .onReceive(NotificationCenter.default.publisher(for: .openFileDeckB)) { _ in showBrowserB = true }
-        // Keyboard input
-        .background(KeyboardHandler(mapper: controlMapper, deckA: audioEngine.deckA,
-                        deckB: audioEngine.deckB, crossfader: Binding(get: { audioEngine.crossfader },
-                                               set: { audioEngine.crossfader = $0 })))
+        // Keyboard input via global event monitor
+        .keyboardHandler(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB,
+                        crossfader: Binding(get: { audioEngine.crossfader },
+                                           set: { audioEngine.crossfader = $0 }),
+                        onFileBrowserBack: { 
+                            // TODO: Navigate up directory in file browser
+                        },
+                        openBrowserA: { showBrowserA = true },
+                        openBrowserB: { showBrowserB = true },
+                        sheetIsOpen: showBrowserA || showBrowserB || showSettings || showLearnMode)
     }
 
     // MARK: - Waveform panel with overlay browser icon + filename

@@ -545,16 +545,22 @@ Verify that the app can load audio files from both MP3 and FLAC formats, and suc
 ### Test 10.1: Deck A Keyboard Shortcuts
 **Steps:**
 1. Load audio in Deck A
-2. Press keys: A, S, W, D
-3. Check behavior:
-   - A: Volume down?
-   - S: Volume up?
-   - W: Pan left?
-   - D: Pan right?
+2. Press each key and verify behavior:
+   - Q: Volume up
+   - A: Volume down
+   - Z: Rewind to start
+   - W: High EQ up
+   - S: High EQ down
+   - X: Play/Pause toggle
+   - E: Mid EQ up
+   - D: Mid EQ down
+   - R: Low EQ up
+   - F: Low EQ down
 
 **Expected Result:**
-- ✓ Keys map to expected controls
-- ✓ Slider/knob responds to key presses
+- ✓ All keys map to expected controls
+- ✓ Volume/EQ knobs respond to key presses
+- ✓ Play/Pause and Rewind functions work
 - ✓ Changes are smooth and responsive
 
 **Pass/Fail**: [ ]  
@@ -565,16 +571,23 @@ Verify that the app can load audio files from both MP3 and FLAC formats, and suc
 ### Test 10.2: Deck B Keyboard Shortcuts
 **Steps:**
 1. Load audio in Deck B
-2. Press keys: J, K, I, L
-3. Check behavior:
-   - J: Volume down?
-   - K: Volume up?
-   - I: Pan left?
-   - L: Pan right?
+2. Press each key and verify behavior:
+   - U: Volume up
+   - J: Volume down
+   - M: Rewind to start
+   - I: High EQ up
+   - K: High EQ down
+   - ,: Play/Pause toggle
+   - O: Mid EQ up
+   - L: Mid EQ down
+   - .: Cue toggle
+   - P: Low EQ up
+   - ;: Low EQ down
 
 **Expected Result:**
-- ✓ Keys map to expected controls (Deck B)
-- ✓ Slider/knob responds
+- ✓ All keys map to expected controls (Deck B)
+- ✓ Volume/EQ knobs respond to key presses
+- ✓ Play/Pause, Cue, and Rewind functions work
 
 **Pass/Fail**: [ ]  
 **Notes**: 
@@ -583,12 +596,18 @@ Verify that the app can load audio files from both MP3 and FLAC formats, and suc
 
 ### Test 10.3: Crossfader Keyboard
 **Steps:**
-1. Press Arrow Left and Arrow Right
-2. Observe crossfader movement
+1. Press each key and observe crossfader movement:
+   - V: Move fader toward Deck A
+   - N: Move fader toward Deck B
+   - C: Move fader all the way to Deck A
+   - M: Move fader all the way to Deck B
+2. Verify smooth movement
 
 **Expected Result:**
-- ✓ Left arrow: fader moves left (toward A)
-- ✓ Right arrow: fader moves right (toward B)
+- ✓ V: fader moves incrementally left (toward A)
+- ✓ N: fader moves incrementally right (toward B)
+- ✓ C: fader snaps all the way to Deck A
+- ✓ M: fader snaps all the way to Deck B
 - ✓ Smooth movement
 
 **Pass/Fail**: [ ]  
