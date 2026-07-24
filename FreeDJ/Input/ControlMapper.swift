@@ -334,7 +334,9 @@ final class ControlMapper: ObservableObject {
     /// For MIDI CC (0‑127) mapped to a control
     func handleCC(cc: Int, midiChannel: Int, value: Int, deckA: DeckController, deckB: DeckController,
                   crossfader: inout Float, onFileBrowserBack: @escaping () -> Void = {},
-                  openBrowserA: @escaping () -> Void = {}, openBrowserB: @escaping () -> Void = {}) {
+                  openBrowserA: @escaping () -> Void = {}, openBrowserB: @escaping () -> Void = {},
+                  fileBrowserScroll: @escaping (Int) -> Void = { _ in },
+                  fileBrowserSelect: @escaping () -> Void = {}) {
         let source = MappingSource.midiCC(channel: midiChannel, cc: cc)
         
         // Log ALL CC messages to debug dispatch
@@ -375,7 +377,13 @@ final class ControlMapper: ObservableObject {
             case .deckBLow:          deckB.eqLow    = normalised * 24 - 12
             case .crossfader:        crossfader     = normalised * 2 - 1
             case .masterVolume:      break
-            case .fileBrowserScroll: break
+            case .fileBrowserScroll:
+                // Map value 0-127: 0-63=scroll up, 64=center (no scroll), 65-127=scroll down
+                if value < 64 {
+                    fileBrowserScroll(-1)
+                } else if value > 64 {
+                    fileBrowserScroll(1)
+                }
             default: break
             }
         } else {
@@ -393,7 +401,7 @@ final class ControlMapper: ObservableObject {
             case .deckBRewind:       NSLog("  → deckB.rewindToBeginning()"); deckB.rewindToBeginning()
             case .openFileBrowserA:  NSLog("  → openBrowserA()"); openBrowserA()
             case .openFileBrowserB:  NSLog("  → openBrowserB()"); openBrowserB()
-            case .fileBrowserEnter:  NSLog("  → (fileBrowserEnter TODO)")
+            case .fileBrowserEnter:  NSLog("  → fileBrowserSelect()"); fileBrowserSelect()
             case .fileBrowserBack:   NSLog("  → onFileBrowserBack()"); onFileBrowserBack()
             default: NSLog("  → (unhandled toggle)")
             }

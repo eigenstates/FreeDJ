@@ -80,6 +80,7 @@ struct SettingsView: View {
     
     @State private var showIndexing = false
     @State private var showMIDILearning = false
+    @State private var showMIDIMappings = false
     @State private var midiLearning: MIDILearningMode?
 
     var body: some View {
@@ -157,7 +158,7 @@ struct SettingsView: View {
                     }
                 }
                 
-                MIDIMonitorView(mapper: controlMapper)
+                MIDIMonitorView(mapper: controlMapper, onShowMappings: { showMIDIMappings = true })
 
                 Section("About") {
                     LabeledContent("Version", value: appVersion)
@@ -177,6 +178,9 @@ struct SettingsView: View {
                     showIndexing = false
                 }
                 .interactiveDismissDisabled(indexer.isIndexing)
+            }
+            .sheet(isPresented: $showMIDIMappings) {
+                MIDIMappingsListView(mapper: controlMapper)
             }
             .sheet(isPresented: $showMIDILearning) {
                 if let learningMode = midiLearning {
@@ -444,6 +448,7 @@ struct MIDILearningView: View {
 
 struct MIDIMonitorView: View {
     @ObservedObject var mapper: ControlMapper
+    var onShowMappings: () -> Void
     
     var body: some View {
         Section("MIDI Monitor") {
@@ -512,64 +517,18 @@ struct MIDIMonitorView: View {
                     }
                 }
                 
-                // MIDI Mappings List
+                // View All Mappings Button
                 if !mapper.midiMappings.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
+                    Button(action: onShowMappings) {
                         HStack {
-                            Text("Active MIDI Mappings")
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.gray)
+                            Image(systemName: "list.number")
+                            Text("View MIDI Mappings")
                             Spacer()
-                            Text("(\(mapper.midiMappings.count))")
-                                .font(.caption2)
+                            Text("\(mapper.midiMappings.count)")
+                                .font(.caption)
                                 .foregroundStyle(.cyan)
                         }
-                        
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(mapper.midiMappings, id: \.source) { mapping in
-                                HStack(spacing: 8) {
-                                    Text(mapping.source)
-                                        .font(.system(.caption, design: .monospaced))
-                                        .foregroundStyle(.orange)
-                                        .frame(width: 80, alignment: .leading)
-                                    
-                                    Image(systemName: "arrow.right")
-                                        .font(.caption2)
-                                        .foregroundStyle(.gray)
-                                    
-                                    Text(mapping.target)
-                                        .font(.caption)
-                                        .foregroundStyle(.cyan)
-                                    
-                                    Spacer()
-                                }
-                                .padding(6)
-                                .background(Color.gray.opacity(0.03))
-                                .cornerRadius(4)
-                            }
-                        }
-                        .padding(8)
-                        .background(Color.black.opacity(0.2))
-                        .cornerRadius(6)
                     }
-                } else {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.circle")
-                            .foregroundStyle(.yellow)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("No MIDI Mappings")
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                            Text("Use 'Setup MIDI Controller' to add mappings")
-                                .font(.caption2)
-                                .foregroundStyle(.gray)
-                        }
-                        Spacer()
-                    }
-                    .padding(10)
-                    .background(Color.yellow.opacity(0.05))
-                    .cornerRadius(6)
                 }
                 
                 // Hint text
@@ -589,3 +548,59 @@ struct MIDIMonitorView: View {
         }
     }
 }
+
+// MARK: - MIDI Mappings List View
+struct MIDIMappingsListView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var mapper: ControlMapper
+    
+    var body: some View {
+        NavigationStack {
+            List {
+                if mapper.midiMappings.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.title2)
+                            .foregroundStyle(.yellow)
+                        Text("No MIDI Mappings")
+                            .font(.headline)
+                        Text("Use the Settings page to setup your MIDI controller")
+                            .font(.caption)
+                            .foregroundStyle(.gray)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                } else {
+                    ForEach(mapper.midiMappings, id: \.source) { mapping in
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(mapping.source)
+                                    .font(.system(.body, design: .monospaced))
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(.orange)
+                                Text(mapping.target)
+                                    .font(.caption)
+                                    .foregroundStyle(.cyan)
+                            }
+                            Spacer()
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                                .opacity(0.6)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+            .navigationTitle("MIDI Mappings")
+#if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+#endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+

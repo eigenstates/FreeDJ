@@ -1,5 +1,16 @@
 import SwiftUI
 
+// MARK: - File Browser MIDI State Manager
+class FileBrowserMIDIState: ObservableObject {
+    var scrollCallback: ((Int) -> Void)?  // direction: -1 (up) or +1 (down)
+    var selectCallback: (() -> Void)?
+    var backCallback: (() -> Void)?
+    
+    func scroll(direction: Int) { scrollCallback?(direction) }
+    func select() { selectCallback?() }
+    func back() { backCallback?() }
+}
+
 struct ContentView: View {
     let audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
@@ -13,7 +24,7 @@ struct ContentView: View {
     @State private var showBrowserA = false
     @State private var showBrowserB = false
     @State private var showSettings = false
-    @State private var showLearnMode = false
+    @StateObject private var fileBrowserState = FileBrowserMIDIState()
 
     private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
     private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
@@ -39,18 +50,7 @@ struct ContentView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                 Spacer()
-                Button("Debug") {
-                    // Test MIDI dispatch without actual MIDI
-                    var cf = audioEngine.crossfader
-                    controlMapper.handleCC(cc: 12, midiChannel: 1, value: 64, deckA: audioEngine.deckA, deckB: audioEngine.deckB, crossfader: &cf)
-                    audioEngine.crossfader = cf
-                    print("✅ DEBUG: Manual CC#12 test sent")
-                }
-                .buttonStyle(ToolbarButtonStyle())
-                .font(.system(size: 11))
                 Button("Settings") { showSettings = true }
-                    .buttonStyle(ToolbarButtonStyle())
-                Button("Learn") { showLearnMode = true }
                     .buttonStyle(ToolbarButtonStyle())
             }
             .padding(.horizontal, 16)
@@ -95,16 +95,13 @@ struct ContentView: View {
         .background(Color(white: 0.12))
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showBrowserA) {
-            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex)
+            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex, midiState: fileBrowserState)
         }
         .sheet(isPresented: $showBrowserB) {
-            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex)
+            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(controlMapper: controlMapper, midiManager: midiManager, libraryIndex: libraryIndex)
-        }
-        .sheet(isPresented: $showLearnMode) {
-            LearnModeView(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB)
         }
         // Wire up cue routing callbacks and MIDI control dispatch
         .onAppear {
@@ -118,9 +115,11 @@ struct ContentView: View {
                 mapper.handleCC(cc: cc, midiChannel: channel, value: value,
                                deckA: engine.deckA, deckB: engine.deckB,
                                crossfader: &crossfader,
-                               onFileBrowserBack: { /* TODO: Navigate up directory in file browser */ },
+                               onFileBrowserBack: { self.fileBrowserState.back() },
                                openBrowserA: { self.showBrowserA = true },
-                               openBrowserB: { self.showBrowserB = true })
+                               openBrowserB: { self.showBrowserB = true },
+                               fileBrowserScroll: { direction in self.fileBrowserState.scroll(direction: direction) },
+                               fileBrowserSelect: { self.fileBrowserState.select() })
                 engine.crossfader = crossfader
             }
         }
@@ -136,7 +135,7 @@ struct ContentView: View {
                         },
                         openBrowserA: { showBrowserA = true },
                         openBrowserB: { showBrowserB = true },
-                        sheetIsOpen: showBrowserA || showBrowserB || showSettings || showLearnMode)
+                        sheetIsOpen: showBrowserA || showBrowserB || showSettings)
     }
 
     // MARK: - Waveform panel with overlay browser icon + filename

@@ -4,17 +4,33 @@ import AVFoundation
 struct FileBrowserView: View {
     @ObservedObject var deck: DeckController
     @ObservedObject var libraryIndex: AudioLibraryIndex
-    @Environment(\..dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var midiState: FileBrowserMIDIState
     
     @State private var searchText = ""
     @State private var dirItems: [(name: String, url: URL, isDir: Bool, duration: TimeInterval?)] = []
     @State private var currentURL: URL = URL(fileURLWithPath: NSHomeDirectory())
+    @State private var selectedIndex: Int = 0  // Track selected file/folder for MIDI
+    // focusArea: 0 = file list, 1 = back button, 2 = search, 3 = close
+    @State private var focusArea: Int = 0
+    @FocusState private var searchFocused: Bool
     
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
     
     // Search queries the index if available; directory browse always works
     private var isSearching: Bool { !searchText.isEmpty }
     private var indexedResults: [IndexedAudioFile] { libraryIndex.search(searchText) }
+    
+    // Get the currently visible list (filtered based on search/browse)
+    private var currentList: [(name: String, url: URL, isDir: Bool, duration: TimeInterval?)] {
+        if isSearching && !libraryIndex.files.isEmpty {
+            return indexedResults.map { (name: $0.filename, url: $0.url, isDir: false, duration: $0.duration) }
+        } else {
+            return isSearching
+                ? dirItems.filter { !$0.isDir && $0.name.lowercased().contains(searchText.lowercased()) }
+                : dirItems
+        }
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -26,8 +42,14 @@ struct FileBrowserView: View {
                 Button(action: { dismiss() }) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(focusArea == 3 ? .cyan : .gray)
                 }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(Color.cyan, lineWidth: 1.5)
+                        .opacity(focusArea == 3 ? 1 : 0)
+                )
+                .shadow(color: focusArea == 3 ? Color.cyan.opacity(0.5) : Color.clear, radius: 6)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -35,10 +57,11 @@ struct FileBrowserView: View {
             
             // Search field
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.gray)
+                Image(systemName: "magnifyingglass").foregroundStyle(focusArea == 2 ? .cyan : .gray)
                 TextField(libraryIndex.files.isEmpty ? "Search files in this folder" : "Search entire library",
                           text: $searchText)
                     .textFieldStyle(.roundedBorder)
+                    .focused($searchFocused)
                 if !searchText.isEmpty {
                     Button(action: { searchText = "" }) {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.gray)
@@ -48,6 +71,12 @@ struct FileBrowserView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 8)
             .background(Color(white: 0.05))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Color.cyan, lineWidth: 1.5)
+                    .opacity(focusArea == 2 ? 1 : 0)
+            )
+            .shadow(color: focusArea == 2 ? Color.cyan.opacity(0.5) : Color.clear, radius: 6)
             
             if isSearching && !libraryIndex.files.isEmpty {
                 // Index search results
@@ -63,6 +92,23 @@ struct FileBrowserView: View {
         .onAppear {
             currentURL = rootURL
             scanDirectory()
+            
+            // Wire MIDI callbacks for file browser
+            midiState.scrollCallback = { direction in
+                DispatchQueue.main.async {
+                    self.scrollFiles(direction: direction)
+                }
+            }
+            midiState.selectCallback = {
+                DispatchQueue.main.async {
+                    self.selectCurrentFile()
+                }
+            }
+            midiState.backCallback = {
+                DispatchQueue.main.async {
+                    self.handleBack()
+                }
+            }
         }
     }
     
@@ -77,17 +123,31 @@ struct FileBrowserView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(indexedResults) { item in
-                            fileRow(
-                                name: item.filename,
-                                ext: item.url.pathExtension.uppercased(),
-                                duration: item.duration,
-                                bpm: item.bpm
-                            ) {
-                                deck.load(url: item.url)
-                                dismiss()
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(indexedResults.indices, id: \.self) { idx in
+                                let item = indexedResults[idx]
+                                let isHighlighted = idx == selectedIndex && focusArea == 0
+                                
+                                fileRow(
+                                    name: item.filename,
+                                    ext: item.url.pathExtension.uppercased(),
+                                    duration: item.duration,
+                                    bpm: item.bpm,
+                                    isSelected: isHighlighted
+                                ) {
+                                    deck.load(url: item.url)
+                                    dismiss()
+                                }
+                                .id(idx)
+                            }
+                        }
+                    }
+                    .onChange(of: selectedIndex) { _ in
+                        if focusArea == 0 && !indexedResults.isEmpty {
+                            withAnimation {
+                                proxy.scrollTo(selectedIndex, anchor: .center)
                             }
                         }
                     }
@@ -100,9 +160,17 @@ struct FileBrowserView: View {
     private var breadcrumb: some View {
         HStack(spacing: 8) {
             Button(action: goToParent) {
-                Image(systemName: "chevron.left").font(.caption)
+                Image(systemName: "chevron.left")
+                    .font(.caption)
+                    .foregroundStyle(focusArea == 1 ? .cyan : .primary)
             }
             .disabled(currentURL.path == rootURL.path)
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.cyan, lineWidth: 1.5)
+                    .opacity(focusArea == 1 ? 1 : 0)
+            )
+            .shadow(color: focusArea == 1 ? Color.cyan.opacity(0.5) : Color.clear, radius: 6)
             Text(currentURL.lastPathComponent)
                 .font(.caption).foregroundStyle(.gray)
             Spacer()
@@ -114,9 +182,7 @@ struct FileBrowserView: View {
     
     private var directoryListing: some View {
         Group {
-            let filtered = isSearching
-                ? dirItems.filter { !$0.isDir && $0.name.lowercased().contains(searchText.lowercased()) }
-                : dirItems
+            let filtered = currentList
             
             if filtered.isEmpty {
                 VStack(spacing: 8) {
@@ -127,24 +193,40 @@ struct FileBrowserView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(filtered, id: \.url) { item in
-                            if item.isDir {
-                                folderRow(name: item.name) {
-                                    currentURL = item.url
-                                    scanDirectory()
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(filtered.indices, id: \.self) { idx in
+                                let item = filtered[idx]
+                                let isHighlighted = idx == selectedIndex && focusArea == 0
+                                
+                                if item.isDir {
+                                    folderRow(name: item.name, isSelected: isHighlighted) {
+                                        currentURL = item.url
+                                        selectedIndex = 0  // Reset selection when entering folder
+                                        scanDirectory()
+                                    }
+                                    .id(idx)
+                                } else {
+                                    fileRow(
+                                        name: item.url.deletingPathExtension().lastPathComponent,
+                                        ext: item.url.pathExtension.uppercased(),
+                                        duration: item.duration,
+                                        bpm: nil,
+                                        isSelected: isHighlighted
+                                    ) {
+                                        deck.load(url: item.url)
+                                        dismiss()
+                                    }
+                                    .id(idx)
                                 }
-                            } else {
-                                fileRow(
-                                    name: item.url.deletingPathExtension().lastPathComponent,
-                                    ext: item.url.pathExtension.uppercased(),
-                                    duration: item.duration,
-                                    bpm: nil
-                                ) {
-                                    deck.load(url: item.url)
-                                    dismiss()
-                                }
+                            }
+                        }
+                    }
+                    .onChange(of: selectedIndex) { _ in
+                        if focusArea == 0 && !filtered.isEmpty {
+                            withAnimation {
+                                proxy.scrollTo(selectedIndex, anchor: .center)
                             }
                         }
                     }
@@ -154,8 +236,8 @@ struct FileBrowserView: View {
     }
     
     // MARK: - Row components
-    private func folderRow(name: String, onTap: @escaping () -> Void) -> some View {
-        rowShell(onTap: onTap) {
+    private func folderRow(name: String, isSelected: Bool, onTap: @escaping () -> Void) -> some View {
+        rowShell(onTap: onTap, isSelected: isSelected) {
             Image(systemName: "folder.fill").foregroundStyle(.yellow).frame(width: 16)
             Text(name).lineLimit(1)
             Spacer()
@@ -164,8 +246,8 @@ struct FileBrowserView: View {
     }
     
     private func fileRow(name: String, ext: String, duration: TimeInterval?, bpm: Double?,
-                         onTap: @escaping () -> Void) -> some View {
-        rowShell(onTap: onTap) {
+                         isSelected: Bool, onTap: @escaping () -> Void) -> some View {
+        rowShell(onTap: onTap, isSelected: isSelected) {
             Image(systemName: "music.note").foregroundStyle(.cyan).frame(width: 16)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).lineLimit(1)
@@ -184,13 +266,20 @@ struct FileBrowserView: View {
     }
     
     @ViewBuilder
-    private func rowShell<Content: View>(onTap: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+    private func rowShell<Content: View>(onTap: @escaping () -> Void, isSelected: Bool, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) { content() }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
+                .background(isSelected ? Color(white: 0.12) : Color.clear)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .stroke(Color.cyan, lineWidth: 1.5)
+                        .opacity(isSelected ? 1 : 0)
+                )
+                .shadow(color: isSelected ? Color.cyan.opacity(0.4) : Color.clear, radius: 8)
                 .onTapGesture(perform: onTap)
             Divider().opacity(0.2)
         }
@@ -217,6 +306,59 @@ struct FileBrowserView: View {
     
     private func formatDuration(_ seconds: TimeInterval) -> String {
         String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+    }
+    
+    // MARK: - MIDI Controls
+    func scrollFiles(direction: Int) {
+        if focusArea == 0 {
+            let count = currentList.count
+            guard count > 0 else { return }
+            selectedIndex = max(0, min(selectedIndex + direction, count - 1))
+        } else {
+            // Cycle through header controls: 1=back, 2=search, 3=close
+            let controls = [1, 2, 3]
+            if let current = controls.firstIndex(of: focusArea) {
+                let next = (current + direction + controls.count) % controls.count
+                focusArea = controls[next]
+                searchFocused = (focusArea == 2)  // Only show cursor when search is highlighted
+            }
+        }
+    }
+    
+    func selectCurrentFile() {
+        if focusArea == 0 {
+            guard !currentList.isEmpty else { return }
+            let item = currentList[selectedIndex]
+            if item.isDir {
+                currentURL = item.url
+                selectedIndex = 0
+                scanDirectory()
+            } else {
+                deck.load(url: item.url)
+                dismiss()
+            }
+        } else {
+            switch focusArea {
+            case 1:  // Back button
+                goToParent()
+                focusArea = 0
+            case 2:  // Search field
+                searchFocused = true
+                focusArea = 0
+            case 3:  // Close button
+                dismiss()
+            default: break
+            }
+        }
+    }
+    
+    func handleBack() {
+        if focusArea == 0 {
+            focusArea = 1  // Move focus to back button
+        } else {
+            focusArea = 0  // Return focus to file list
+        }
+        searchFocused = false  // Clear cursor when leaving search
     }
     
     private func scanDirectory() {
