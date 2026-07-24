@@ -63,11 +63,13 @@ struct LibraryIndexingView: View {
         .frame(maxWidth: .infinity)
         .background(Color(white: 0.04))
         .cornerRadius(12)
-        .onChange(of: indexer.isIndexing) { oldValue, newValue in
-            if !newValue && oldValue {
-                // Indexing complete - onComplete will be called by the parent
+#if os(macOS)
+        .onChange(of: indexer.isIndexing) { newValue in
+            if !newValue {
+                // Indexing complete
             }
         }
+#endif
     }
 }
 

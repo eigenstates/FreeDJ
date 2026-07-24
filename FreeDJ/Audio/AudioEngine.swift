@@ -1,5 +1,7 @@
 import Foundation
 
+#if !os(iOS)
+// On macOS, these are defined locally here. On iOS, they come from canonical files.
 struct IndexedAudioFile: Codable, Identifiable {
     let id: String  
     let path: String
@@ -229,6 +231,7 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
         }
     }
 }
+#endif // !os(iOS)
 
 import AVFoundation
 import Combine

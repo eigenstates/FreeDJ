@@ -1,8 +1,24 @@
 import SwiftUI
 import Combine
 
+#if os(iOS)
+import UIKit
+
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    static var orientationLock = UIInterfaceOrientationMask.landscape
+    
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        return AppDelegate.orientationLock
+    }
+}
+#endif
+
 @main
 struct FreeDJApp: App {
+#if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+#endif
+    
     @StateObject private var audioEngine = AudioEngine()
     @StateObject private var libraryIndex = AudioLibraryIndex()
     @StateObject private var indexer = AudioLibraryIndexer()
@@ -26,24 +42,30 @@ struct FreeDJApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
-                .environmentObject(audioEngine)
-                .environmentObject(libraryIndex)
-                .environmentObject(midiManager)
-                .sheet(isPresented: $showLibraryScanFlow) {
-                    LibraryScanFlowView(
-                        indexer: indexer,
-                        onComplete: { indexedFiles in
-                            if let files = indexedFiles {
-                                libraryIndex.update(with: files)
-                            }
-                            showLibraryScanFlow = false
+            Group {
+#if os(iOS)
+                ContentView_iOS(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
+#else
+                ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
+#endif
+            }
+            .environmentObject(audioEngine)
+            .environmentObject(libraryIndex)
+            .environmentObject(midiManager)
+            .sheet(isPresented: $showLibraryScanFlow) {
+                LibraryScanFlowView(
+                    indexer: indexer,
+                    onComplete: { indexedFiles in
+                        if let files = indexedFiles {
+                            libraryIndex.update(with: files)
                         }
-                    )
-                }
-                .onAppear { checkFirstLaunch() }
+                        showLibraryScanFlow = false
+                    }
+                )
+            }
+            .onAppear { checkFirstLaunch() }
 #if os(macOS)
-                .frame(minWidth: 1100, minHeight: 700)
+            .frame(minWidth: 1100, minHeight: 700)
 #endif
         }
 #if os(macOS)

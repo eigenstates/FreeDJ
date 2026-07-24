@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if os(macOS)
 struct LibraryIndexingView: View {
     @ObservedObject var indexer: AudioLibraryIndexer
     var onComplete: ([IndexedAudioFile]) -> Void
@@ -63,13 +64,12 @@ struct LibraryIndexingView: View {
         .frame(maxWidth: .infinity)
         .background(Color(white: 0.04))
         .cornerRadius(12)
-        #if os(macOS)
         .onReceive(Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()) { _ in
             // Monitor isIndexing changes
         }
-        #endif
     }
 }
+#endif
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -171,6 +171,7 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+#if os(macOS)
             .sheet(isPresented: $showIndexing) {
                 LibraryIndexingView(indexer: indexer) { indexedFiles in
                     libraryIndex.update(with: indexedFiles)
@@ -179,6 +180,19 @@ struct SettingsView: View {
                 }
                 .interactiveDismissDisabled(indexer.isIndexing)
             }
+#else
+            .sheet(isPresented: $showIndexing) {
+                VStack {
+                    Text("Indexing is running in the background")
+                        .font(.headline)
+                    ProgressView(value: indexer.progress)
+                    Text("\(indexer.indexedFiles)/\(indexer.totalFiles) files indexed")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+            }
+#endif
             .sheet(isPresented: $showMIDIMappings) {
                 MIDIMappingsListView(mapper: controlMapper)
             }

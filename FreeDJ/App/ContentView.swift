@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - File Browser MIDI State Manager
+// MARK: - File Browser MIDI State Manager (used by both macOS and iOS)
 class FileBrowserMIDIState: ObservableObject {
     var scrollCallback: ((Int) -> Void)?  // direction: -1 (up) or +1 (down)
     var selectCallback: (() -> Void)?
@@ -11,6 +11,7 @@ class FileBrowserMIDIState: ObservableObject {
     func back() { backCallback?() }
 }
 
+#if os(macOS)
 struct ContentView: View {
     let audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
@@ -185,3 +186,5 @@ struct ToolbarButtonStyle: ButtonStyle {
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
+#endif // os(macOS)
+

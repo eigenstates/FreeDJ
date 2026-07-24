@@ -1,7 +1,7 @@
 import Foundation
 
 struct IndexedAudioFile: Codable, Identifiable {
-    let id: String  // Use file path as unique ID
+    let id: String  
     let path: String
     let filename: String
     let duration: TimeInterval
@@ -17,10 +17,11 @@ class AudioLibraryIndex: ObservableObject {
     @Published var files: [IndexedAudioFile] = []
     @Published var isLoaded = false
     
-    private let indexFileName = "FreeDJ_AudioIndex.xml"
     private var indexURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(indexFileName)
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("FreeDJ", isDirectory: true)
+        try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        return appSupport.appendingPathComponent("AudioIndex.json")
     }
     
     init() {
@@ -35,9 +36,8 @@ class AudioLibraryIndex: ObservableObject {
         
         do {
             let data = try Data(contentsOf: indexURL)
-            let decoder = XMLDecoder()
-            let wrapper = try decoder.decode(IndexWrapper.self, from: data)
-            self.files = wrapper.files
+            let decoder = JSONDecoder()
+            self.files = try decoder.decode([IndexedAudioFile].self, from: data)
             self.isLoaded = true
         } catch {
             print("Error loading index: \(error)")
@@ -47,10 +47,10 @@ class AudioLibraryIndex: ObservableObject {
     
     func save() {
         do {
-            let wrapper = IndexWrapper(files: files)
-            let encoder = XMLEncoder()
-            let data = try encoder.encode(wrapper)
-            try data.write(to: indexURL, options: .atomic)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(files)
+            try data.write(to: indexURL, options: [.atomic])
         } catch {
             print("Error saving index: \(error)")
         }
@@ -71,27 +71,5 @@ class AudioLibraryIndex: ObservableObject {
     func clear() {
         files = []
         try? FileManager.default.removeItem(at: indexURL)
-    }
-}
-
-private struct IndexWrapper: Codable {
-    let files: [IndexedAudioFile]
-    
-    enum CodingKeys: String, CodingKey {
-        case files = "file"
-    }
-    
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(files, forKey: .files)
-    }
-    
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        files = try container.decode([IndexedAudioFile].self, forKey: .files)
-    }
-    
-    init(files: [IndexedAudioFile]) {
-        self.files = files
     }
 }
