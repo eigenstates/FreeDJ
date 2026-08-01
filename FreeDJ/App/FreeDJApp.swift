@@ -25,11 +25,6 @@ struct FreeDJApp: App {
     @StateObject private var midiManager = MIDIInputManager()
     
     @State private var showLibraryScanFlow = false
-#if os(iOS)
-    @State private var showBrowserA = false
-    @State private var showBrowserB = false
-    @State private var showSettings = false
-#endif
     
     init() {
         print("🚀 FreeDJApp.init() called...")
@@ -88,143 +83,7 @@ struct FreeDJApp: App {
     @ViewBuilder
     var mainContentView: some View {
 #if os(iOS)
-        // iOS: landscape-only DJ interface
-        ZStack {
-            Color(white: 0.12).ignoresSafeArea()
-            
-            HStack(spacing: 4) {
-                // LEFT DECK
-                VStack(spacing: 2) {
-                    Text("DECK A")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.cyan)
-                    
-                    Spacer()
-                    
-                    Button("📁 Load") { }
-                        .font(.system(size: 10))
-                        .padding(6)
-                        .background(Color(white: 0.15))
-                        .cornerRadius(4)
-                    
-                    HStack(spacing: 4) {
-                        Button("▶") { audioEngine.deckA.togglePlayPause() }
-                            .font(.system(size: 12, weight: .bold))
-                            .frame(width: 28, height: 28)
-                            .background(Color(red: 0.17, green: 0.5, blue: 1.0))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                        
-                        Button("🎧") { audioEngine.deckA.isCueActive.toggle() }
-                            .font(.system(size: 12))
-                            .frame(width: 28, height: 28)
-                            .background(Color(white: 0.15))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                        
-                        Button("⏮") { audioEngine.deckA.rewindToBeginning() }
-                            .font(.system(size: 12))
-                            .frame(width: 28, height: 28)
-                            .background(Color(white: 0.15))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                    }
-                }
-                .padding(4)
-                .background(Color(white: 0.08))
-                .cornerRadius(4)
-                
-                // MASTER SECTION
-                VStack(spacing: 4) {
-                    HStack(spacing: 4) {
-                        Button("L") { showBrowserA = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
-                        Button("R") { showBrowserB = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
-                        Spacer()
-                        Button("⚙") { showSettings = true }.padding(4).background(Color(white: 0.1)).cornerRadius(3).font(.system(size: 10))
-                    }
-                    .padding(4)
-                    .background(Color(white: 0.06))
-                    .cornerRadius(4)
-                    
-                    VStack(spacing: 2) {
-                        Text("MASTER").font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
-                        Slider(value: Binding(get: { audioEngine.masterVolume }, set: { audioEngine.masterVolume = $0 }), in: 0...1)
-                            .tint(.cyan)
-                    }
-                    .padding(4)
-                    .background(Color(white: 0.06))
-                    .cornerRadius(4)
-                    
-                    VStack(spacing: 2) {
-                        Text("CROSSFADER").font(.system(size: 9, weight: .bold)).foregroundStyle(.cyan)
-                        Slider(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }), in: -1...1)
-                            .tint(.cyan)
-                        HStack {
-                            Text("A").font(.system(size: 8)).foregroundStyle(.cyan)
-                            Spacer()
-                            Text("B").font(.system(size: 8)).foregroundStyle(.orange)
-                        }
-                    }
-                    .padding(4)
-                    .background(Color(white: 0.06))
-                    .cornerRadius(4)
-                    
-                    Spacer()
-                }
-                .frame(maxWidth: 80)
-                
-                // RIGHT DECK
-                VStack(spacing: 2) {
-                    Text("DECK B")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.orange)
-                    
-                    Spacer()
-                    
-                    Button("📁 Load") { }
-                        .font(.system(size: 10))
-                        .padding(6)
-                        .background(Color(white: 0.15))
-                        .cornerRadius(4)
-                    
-                    HStack(spacing: 4) {
-                        Button("▶") { audioEngine.deckB.togglePlayPause() }
-                            .font(.system(size: 12, weight: .bold))
-                            .frame(width: 28, height: 28)
-                            .background(Color(red: 1.0, green: 0.5, blue: 0.0))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                        
-                        Button("🎧") { audioEngine.deckB.isCueActive.toggle() }
-                            .font(.system(size: 12))
-                            .frame(width: 28, height: 28)
-                            .background(Color(white: 0.15))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                        
-                        Button("⏮") { audioEngine.deckB.rewindToBeginning() }
-                            .font(.system(size: 12))
-                            .frame(width: 28, height: 28)
-                            .background(Color(white: 0.15))
-                            .foregroundStyle(.white)
-                            .cornerRadius(4)
-                    }
-                }
-                .padding(4)
-                .background(Color(white: 0.08))
-                .cornerRadius(4)
-            }
-            .padding(4)
-        }
-        .preferredColorScheme(.dark)
-        .sheet(isPresented: $showLibraryScanFlow) {
-            LibraryScanFlowView(indexer: indexer, onComplete: { indexedFiles in
-                if let files = indexedFiles {
-                    libraryIndex.update(with: files)
-                }
-                showLibraryScanFlow = false
-            })
-        }
+        IOSMainView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
 #else
         // macOS: full DJ interface
         ContentView(audioEngine: audioEngine, libraryIndex: libraryIndex, midiManager: midiManager)
@@ -255,6 +114,227 @@ struct FreeDJApp: App {
         }
     }
 }
+
+#if os(iOS)
+private struct IOSMainView: View {
+    let audioEngine: AudioEngine
+    @ObservedObject var libraryIndex: AudioLibraryIndex
+    let midiManager: MIDIInputManager
+
+    @StateObject private var waveformA: WaveformData
+    @StateObject private var waveformB: WaveformData
+    @StateObject private var beatMatch: BeatMatchController
+    @StateObject private var controlMapper = ControlMapper()
+    @StateObject private var fileBrowserState = FileBrowserMIDIState()
+
+    @State private var showBrowserA = false
+    @State private var showBrowserB = false
+    @State private var showSettings = false
+
+    private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
+    private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    init(audioEngine: AudioEngine, libraryIndex: AudioLibraryIndex, midiManager: MIDIInputManager) {
+        self.audioEngine = audioEngine
+        self.libraryIndex = libraryIndex
+        self.midiManager = midiManager
+        _waveformA = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
+        _waveformB = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _beatMatch = StateObject(wrappedValue: BeatMatchController(deckA: audioEngine.deckA, deckB: audioEngine.deckB))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color(white: 0.12).ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    toolbar
+
+                    if isPad {
+                        ipadLayout(in: geo.size)
+                    } else {
+                        iphoneLayout(in: geo.size)
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !isPad {
+                CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 4)
+                    .padding(.bottom, 2)
+                    .background(Color(white: 0.08).opacity(0.96))
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showBrowserA) {
+            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex, midiState: fileBrowserState)
+        }
+        .sheet(isPresented: $showBrowserB) {
+            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView(controlMapper: controlMapper, midiManager: midiManager, libraryIndex: libraryIndex)
+        }
+        .onAppear {
+            midiManager.onCC = { [weak controlMapper, weak audioEngine] channel, cc, value in
+                guard let mapper = controlMapper, let engine = audioEngine else { return }
+                var crossfader = engine.crossfader
+                mapper.handleCC(cc: cc, midiChannel: channel, value: value,
+                                deckA: engine.deckA, deckB: engine.deckB,
+                                crossfader: &crossfader,
+                                onFileBrowserBack: { },
+                                openBrowserA: { self.showBrowserA = true },
+                                openBrowserB: { self.showBrowserB = true },
+                                fileBrowserScroll: { direction in self.fileBrowserState.scroll(direction: direction) },
+                                fileBrowserSelect: { self.fileBrowserState.select() })
+                engine.crossfader = crossfader
+            }
+        }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 8) {
+            Text("FreeDJ")
+                .font(.system(size: isPad ? 16 : 14, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+
+            Spacer()
+
+            Button("Settings") { showSettings = true }
+                .font(.system(size: isPad ? 12 : 11, weight: .medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Color.white.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+        }
+        .padding(.horizontal, isPad ? 12 : 8)
+        .padding(.vertical, 6)
+        .background(Color(white: 0.08))
+    }
+
+    @ViewBuilder
+    private func iphoneLayout(in size: CGSize) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                waveformLane(deck: audioEngine.deckA, data: waveformA, color: colorA, showBrowser: $showBrowserA)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 74)
+
+                waveformLane(deck: audioEngine.deckB, data: waveformB, color: colorB, showBrowser: $showBrowserB)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 74)
+            }
+
+            HStack(alignment: .top, spacing: 4) {
+                ChannelStripView(deck: audioEngine.deckA, accentColor: colorA, mirrored: false, compact: true)
+                    .frame(maxWidth: .infinity)
+
+                VStack(spacing: 4) {
+                    MasterSectionView(audioEngine: audioEngine, compact: true)
+                        .frame(width: 54)
+                }
+
+                ChannelStripView(deck: audioEngine.deckB, accentColor: colorB, mirrored: true, compact: true)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, 4)
+        .padding(.horizontal, 4)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private func ipadLayout(in size: CGSize) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(spacing: 6) {
+                waveformLane(deck: audioEngine.deckA, data: waveformA, color: colorA, showBrowser: $showBrowserA)
+                    .frame(height: 124)
+
+                ChannelStripView(deck: audioEngine.deckA, accentColor: colorA, mirrored: false)
+                    .frame(maxWidth: .infinity)
+            }
+
+            VStack(spacing: 10) {
+                MasterSectionView(audioEngine: audioEngine)
+                    .frame(width: 96)
+
+                CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
+                    .frame(height: 64)
+            }
+
+            VStack(spacing: 6) {
+                waveformLane(deck: audioEngine.deckB, data: waveformB, color: colorB, showBrowser: $showBrowserB)
+                    .frame(height: 124)
+
+                ChannelStripView(deck: audioEngine.deckB, accentColor: colorB, mirrored: true)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(10)
+    }
+
+    @ViewBuilder
+    private func waveformLane(deck: DeckController, data: WaveformData, color: Color,
+                              showBrowser: Binding<Bool>) -> some View {
+        VStack(spacing: 4) {
+            WaveformView(data: data, deck: deck, accentColor: color)
+                .overlay(alignment: .topTrailing) {
+                    Button(action: { showBrowser.wrappedValue = true }) {
+                        Image(systemName: "folder.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(color)
+                            .padding(5)
+                            .background(Color.black.opacity(0.45))
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
+                    }
+                    .padding(5)
+                }
+
+            HStack(spacing: 6) {
+                Button(action: { deck.togglePlayPause() }) {
+                    Image(systemName: deck.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .frame(width: 28, height: 24)
+                        .background(deck.isPlaying ? color : Color(white: 0.16))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+
+                Button(action: { deck.isCueActive.toggle() }) {
+                    Image(systemName: "headphones")
+                        .font(.system(size: 11, weight: .medium))
+                        .frame(width: 28, height: 24)
+                        .background(deck.isCueActive ? color : Color(white: 0.16))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+
+                Button(action: { deck.rewindToBeginning() }) {
+                    Image(systemName: "backward.end.fill")
+                        .font(.system(size: 11, weight: .medium))
+                        .frame(width: 28, height: 24)
+                        .background(Color(white: 0.16))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+
+                Spacer()
+
+                Text(deck.fileName)
+                    .lineLimit(1)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+        }
+    }
+}
+#endif
 
 // Single sheet that manages prompt → indexing state internally, no dismiss/re-present needed
 struct LibraryScanFlowView: View {

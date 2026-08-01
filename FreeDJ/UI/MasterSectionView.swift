@@ -6,47 +6,51 @@ struct MasterSectionView: View {
     @ObservedObject var audioEngine: AudioEngine
     @ObservedObject var deckA: DeckController
     @ObservedObject var deckB: DeckController
+    var compact: Bool = false
 
-    init(audioEngine: AudioEngine) {
+    init(audioEngine: AudioEngine, compact: Bool = false) {
         self.audioEngine = audioEngine
         self.deckA = audioEngine.deckA
         self.deckB = audioEngine.deckB
+        self.compact = compact
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: compact ? 8 : 16) {
             // Master volume at top
-            HStack(spacing: 6) {
+            HStack(spacing: compact ? 4 : 6) {
                 Spacer()
-                VStack(spacing: 4) {
+                VStack(spacing: compact ? 2 : 4) {
                     VerticalSliderView(value: $audioEngine.masterVolume, color: .white)
-                        .frame(width: 30, height: 60)
+                        .frame(width: compact ? 22 : 30, height: compact ? 44 : 60)
                     Text("MASTER")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: compact ? 8 : 9, weight: .semibold))
                         .foregroundStyle(.gray)
                 }
                 Spacer()
             }
-            .padding(.bottom, 40)
+            .padding(.bottom, compact ? 10 : 40)
 
             // VU Meters at bottom
-            HStack(alignment: .bottom, spacing: 30) {
+            HStack(alignment: .bottom, spacing: compact ? 14 : 30) {
                 Spacer()
                 VUMeterView(
                     level: deckA.outputLevel,
                     label: "A",
-                    color: Color(red: 0.17, green: 0.5, blue: 1.0)
+                    color: Color(red: 0.17, green: 0.5, blue: 1.0),
+                    compact: compact
                 )
                 VUMeterView(
                     level: deckB.outputLevel,
                     label: "B",
-                    color: Color(red: 1.0, green: 0.5, blue: 0.0)
+                    color: Color(red: 1.0, green: 0.5, blue: 0.0),
+                    compact: compact
                 )
                 Spacer()
             }
-            .frame(height: 110)
+            .frame(height: compact ? 66 : 110)
         }
-        .padding(12)
+        .padding(compact ? 8 : 12)
     }
 }
 
@@ -54,27 +58,32 @@ private struct VUMeterView: View {
     var level: Float
     var label: String
     var color: Color
+    var compact: Bool = false
 
-    private let segments = 17
+    private var segments: Int { compact ? 10 : 17 }
+    private var segmentHeight: CGFloat { compact ? 4 : 6 }
+    private var segmentWidth: CGFloat { compact ? 12 : 16 }
+    private var segmentSpacing: CGFloat { compact ? 1 : 2 }
+    private var labelSize: CGFloat { compact ? 8 : 9 }
 
     var body: some View {
         VStack(alignment: .center, spacing: 4) {
             // Meter segments
-            VStack(spacing: 2) {
+            VStack(spacing: segmentSpacing) {
                 ForEach((0..<segments).reversed(), id: \.self) { i in
                     let threshold = Float(i) / Float(segments)
                     let lit = level > threshold
                     RoundedRectangle(cornerRadius: 2)
                         .fill(segmentColor(index: i, lit: lit))
-                        .frame(width: 16, height: 6)
+                        .frame(width: segmentWidth, height: segmentHeight)
                 }
             }
             
             // Label below
             Text(label)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: labelSize, weight: .bold))
                 .foregroundStyle(.gray)
-                .frame(width: 16, alignment: .center)
+                .frame(width: segmentWidth, alignment: .center)
         }
     }
 

@@ -121,7 +121,7 @@ struct SettingsView: View {
 #endif
 #if os(iOS)
                 Section("Music Library") {
-                    Text("Music files are loaded from your Documents folder or via the Files app browser.")
+                    Text("Music files are loaded from Documents/FreeDJ Library in the app sandbox, or via the Files app browser.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     
@@ -223,7 +223,12 @@ struct SettingsView: View {
             musicURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
                 ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
             #else
-            musicURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let libraryRoot = docs.appendingPathComponent("FreeDJ Library", isDirectory: true)
+            if !FileManager.default.fileExists(atPath: libraryRoot.path) {
+                try? FileManager.default.createDirectory(at: libraryRoot, withIntermediateDirectories: true)
+            }
+            musicURL = libraryRoot
             #endif
         }
         indexer.startIndexing(from: musicURL) { indexedFiles in

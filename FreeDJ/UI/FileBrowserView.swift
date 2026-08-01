@@ -294,7 +294,12 @@ struct FileBrowserView: View {
         return FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
         #else
-        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let libraryRoot = docs.appendingPathComponent("FreeDJ Library", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: libraryRoot.path) {
+            try? FileManager.default.createDirectory(at: libraryRoot, withIntermediateDirectories: true)
+        }
+        return libraryRoot
         #endif
     }
     
