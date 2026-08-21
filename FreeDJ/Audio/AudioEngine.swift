@@ -273,6 +273,13 @@ final class AudioEngine: ObservableObject {
     @Published var outputLevelB: Float = 0
     @Published var outputLevelMaster: Float = 0
 
+    // Raw peaks written by audio-thread taps, read by main-thread timer.
+    // Float is single-instruction on ARM64; acceptable race for visual metering.
+    private var rawPeakA: Float = 0
+    private var rawPeakB: Float = 0
+    private var rawPeakMaster: Float = 0
+    private var meterTimer: AnyCancellable?
+
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
         didSet { mainMixer.outputVolume = masterVolume }
@@ -301,55 +308,52 @@ final class AudioEngine: ObservableObject {
     }
 
     private func setupMetering() {
-        // Tap eqNode (post-EQ, pre-fader, pre-crossfader) so channel meters are
-        // unaffected by the crossfader. Channel fader is applied in software below.
-        deckA.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            self?.measureLevel(buffer: buffer, levelType: .deckA)
+        // Tap eqNode (post-EQ, pre-fader, pre-crossfader).
+        // Callbacks only store a peak float — no main-thread dispatch in the hot path.
+        deckA.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
+            self?.storePeak(buf, dest: &self!.rawPeakA)
         }
-        deckB.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            self?.measureLevel(buffer: buffer, levelType: .deckB)
+        deckB.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
+            self?.storePeak(buf, dest: &self!.rawPeakB)
         }
-        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            self?.measureLevel(buffer: buffer, levelType: .master)
+        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
+            self?.storePeak(buf, dest: &self!.rawPeakMaster)
         }
+
+        // 30 Hz timer flushes peaks to @Published properties on the main thread.
+        // Decouples audio tap callbacks from UI updates, preventing lag when
+        // the main thread is busy (e.g. during fader drags).
+        meterTimer = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in self?.flushMeterLevels() }
     }
 
-    private enum LevelType { case deckA, deckB, master }
-
-    private func measureLevel(buffer: AVAudioPCMBuffer, levelType: LevelType) {
-        guard let floatData = buffer.floatChannelData else { return }
+    /// Called on the audio thread. Computes peak and stores it without dispatching.
+    private func storePeak(_ buffer: AVAudioPCMBuffer, dest: inout Float) {
+        guard let data = buffer.floatChannelData else { return }
         let channels = Int(buffer.format.channelCount)
         let frames   = Int(buffer.frameLength)
         guard channels > 0, frames > 0 else { return }
-
-        // Peak detection
         var peak: Float = 0
         for ch in 0..<channels {
-            for f in 0..<frames { peak = max(peak, abs(floatData[ch][f])) }
+            for f in 0..<frames { peak = max(peak, abs(data[ch][f])) }
         }
+        dest = peak
+    }
 
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            switch levelType {
-            case .deckA:
-                let normalized = Self.toMeterLevel(
-                    peak: peak,
-                    fader: self.deckA.volume)
-                self.deckA.outputLevel = Self.smooth(normalized, current: self.deckA.outputLevel)
-                self.outputLevelA = self.deckA.outputLevel
-            case .deckB:
-                let normalized = Self.toMeterLevel(
-                    peak: peak,
-                    fader: self.deckB.volume)
-                self.deckB.outputLevel = Self.smooth(normalized, current: self.deckB.outputLevel)
-                self.outputLevelB = self.deckB.outputLevel
-            case .master:
-                let normalized = Self.toMeterLevel(
-                    peak: peak,
-                    fader: self.mainMixer.outputVolume)
-                self.outputLevelMaster = Self.smooth(normalized, current: self.outputLevelMaster)
-            }
-        }
+    /// Called on the main thread at 30 Hz. Reads stored peaks, applies fader
+    /// correction and smoothing, then updates published level properties.
+    private func flushMeterLevels() {
+        let normA = Self.toMeterLevel(peak: rawPeakA, fader: deckA.volume)
+        deckA.outputLevel = Self.smooth(normA, current: deckA.outputLevel)
+        outputLevelA = deckA.outputLevel
+
+        let normB = Self.toMeterLevel(peak: rawPeakB, fader: deckB.volume)
+        deckB.outputLevel = Self.smooth(normB, current: deckB.outputLevel)
+        outputLevelB = deckB.outputLevel
+
+        let normM = Self.toMeterLevel(peak: rawPeakMaster, fader: mainMixer.outputVolume)
+        outputLevelMaster = Self.smooth(normM, current: outputLevelMaster)
     }
 
     /// Converts raw peak + channel fader to 0–1 using a -48…0 dBFS scale.
