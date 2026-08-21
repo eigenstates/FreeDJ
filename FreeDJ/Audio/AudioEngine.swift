@@ -273,11 +273,6 @@ final class AudioEngine: ObservableObject {
     @Published var outputLevelB: Float = 0
     @Published var outputLevelMaster: Float = 0
 
-    private var levelABuffers: [Float] = []
-    private var levelBBuffers: [Float] = []
-    private var levelMasterBuffers: [Float] = []
-    private let levelLock = NSLock()
-
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
         didSet { mainMixer.outputVolume = masterVolume }
@@ -308,20 +303,15 @@ final class AudioEngine: ObservableObject {
     private func setupMetering() {
         // Pass nil format so each tap uses the node's native format — avoids
         // kAudioUnitErr_FormatNotSupported (-10865) from format mismatches.
-        deckA.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
+        deckA.mixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckA)
         }
-        deckB.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
+        deckB.mixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckB)
         }
-        mainMixer.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
+        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .master)
         }
-    }
-
-    // Called from measureLevel to feed each deck's outputLevel
-    private func updateDeckLevel(_ level: Float, deck: DeckController) {
-        DispatchQueue.main.async { deck.outputLevel = level }
     }
 
     private enum LevelType { case deckA, deckB, master }
@@ -343,33 +333,19 @@ final class AudioEngine: ObservableObject {
         let rms = sqrt(sumSquares / Float(channels * frames))
         let level = min(1.0, rms * 2.0)  // Scale RMS to 0-1 range (clipping at 1.0)
 
-        levelLock.lock()
-        defer { levelLock.unlock() }
-
         switch levelType {
         case .deckA:
-            levelABuffers.append(level)
-            if levelABuffers.count >= 3 {
-                let average = levelABuffers.reduce(0, +) / Float(levelABuffers.count)
-                DispatchQueue.main.async { self.outputLevelA = average }
-                updateDeckLevel(average, deck: deckA)
-                levelABuffers.removeAll()
+            DispatchQueue.main.async {
+                self.outputLevelA = level
+                self.deckA.outputLevel = level
             }
         case .deckB:
-            levelBBuffers.append(level)
-            if levelBBuffers.count >= 3 {
-                let average = levelBBuffers.reduce(0, +) / Float(levelBBuffers.count)
-                DispatchQueue.main.async { self.outputLevelB = average }
-                updateDeckLevel(average, deck: deckB)
-                levelBBuffers.removeAll()
+            DispatchQueue.main.async {
+                self.outputLevelB = level
+                self.deckB.outputLevel = level
             }
         case .master:
-            levelMasterBuffers.append(level)
-            if levelMasterBuffers.count >= 3 {
-                let average = levelMasterBuffers.reduce(0, +) / Float(levelMasterBuffers.count)
-                DispatchQueue.main.async { self.outputLevelMaster = average }
-                levelMasterBuffers.removeAll()
-            }
+            DispatchQueue.main.async { self.outputLevelMaster = level }
         }
     }
 
