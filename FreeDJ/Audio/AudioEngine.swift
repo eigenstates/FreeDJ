@@ -319,33 +319,39 @@ final class AudioEngine: ObservableObject {
     private func measureLevel(buffer: AVAudioPCMBuffer, levelType: LevelType) {
         guard let floatData = buffer.floatChannelData else { return }
         let channels = Int(buffer.format.channelCount)
-        let frames = Int(buffer.frameLength)
+        let frames   = Int(buffer.frameLength)
         guard channels > 0, frames > 0 else { return }
 
-        var sumSquares: Float = 0
+        // Peak detection (far more responsive than RMS for visual metering)
+        var peak: Float = 0
         for ch in 0..<channels {
             for f in 0..<frames {
-                let sample = floatData[ch][f]
-                sumSquares += sample * sample
+                peak = max(peak, abs(floatData[ch][f]))
             }
         }
 
-        let rms = sqrt(sumSquares / Float(channels * frames))
-        let level = min(1.0, rms * 2.0)  // Scale RMS to 0-1 range (clipping at 1.0)
-
-        switch levelType {
-        case .deckA:
-            DispatchQueue.main.async {
-                self.outputLevelA = level
-                self.deckA.outputLevel = level
+        // Dispatch to main for thread-safe property reads and UI updates
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            switch levelType {
+            case .deckA:
+                // Tap is pre-outputVolume on AVAudioMixerNode, so apply fader gain manually
+                let adjusted = min(1.0, peak * self.deckA.volume * self.deckA.mixerNode.outputVolume)
+                let attack: Float = adjusted > self.deckA.outputLevel ? 0.9 : 0.15
+                let smoothed = self.deckA.outputLevel * (1 - attack) + adjusted * attack
+                self.deckA.outputLevel = smoothed
+                self.outputLevelA = smoothed
+            case .deckB:
+                let adjusted = min(1.0, peak * self.deckB.volume * self.deckB.mixerNode.outputVolume)
+                let attack: Float = adjusted > self.deckB.outputLevel ? 0.9 : 0.15
+                let smoothed = self.deckB.outputLevel * (1 - attack) + adjusted * attack
+                self.deckB.outputLevel = smoothed
+                self.outputLevelB = smoothed
+            case .master:
+                let adjusted = min(1.0, peak * self.mainMixer.outputVolume)
+                let attack: Float = adjusted > self.outputLevelMaster ? 0.9 : 0.15
+                self.outputLevelMaster = self.outputLevelMaster * (1 - attack) + adjusted * attack
             }
-        case .deckB:
-            DispatchQueue.main.async {
-                self.outputLevelB = level
-                self.deckB.outputLevel = level
-            }
-        case .master:
-            DispatchQueue.main.async { self.outputLevelMaster = level }
         }
     }
 
