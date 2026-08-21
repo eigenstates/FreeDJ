@@ -320,6 +320,11 @@ final class AudioEngine: ObservableObject {
         }
     }
 
+    // Called from measureLevel to feed each deck's outputLevel
+    private func updateDeckLevel(_ level: Float, deck: DeckController) {
+        DispatchQueue.main.async { deck.outputLevel = level }
+    }
+
     private enum LevelType { case deckA, deckB, master }
 
     private func measureLevel(buffer: AVAudioPCMBuffer, levelType: LevelType) {
@@ -348,6 +353,7 @@ final class AudioEngine: ObservableObject {
             if levelABuffers.count >= 3 {
                 let average = levelABuffers.reduce(0, +) / Float(levelABuffers.count)
                 DispatchQueue.main.async { self.outputLevelA = average }
+                updateDeckLevel(average, deck: deckA)
                 levelABuffers.removeAll()
             }
         case .deckB:
@@ -355,6 +361,7 @@ final class AudioEngine: ObservableObject {
             if levelBBuffers.count >= 3 {
                 let average = levelBBuffers.reduce(0, +) / Float(levelBBuffers.count)
                 DispatchQueue.main.async { self.outputLevelB = average }
+                updateDeckLevel(average, deck: deckB)
                 levelBBuffers.removeAll()
             }
         case .master:
@@ -459,6 +466,8 @@ final class AudioEngine: ObservableObject {
             let outputFormat = engine.outputNode.outputFormat(forBus: 0)
             engine.connect(engine.mainMixerNode, to: engine.outputNode, format: outputFormat)
             #endif
+
+            setupMetering()
         } catch {
             print("FreeDJ: AudioEngine failed to start: \(error)")
         }

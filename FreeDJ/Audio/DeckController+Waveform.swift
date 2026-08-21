@@ -1,12 +1,9 @@
 import AVFoundation
 import Combine
 
-// MARK: - Public buffer accessor used by WaveformData
+// MARK: - Playhead update used by WaveformData's 30fps timer
 extension DeckController {
-    /// Exposes the loaded PCM buffer for waveform rendering.
-    var currentBuffer: AVAudioPCMBuffer? { audioBuffer }
-
-    /// Exposes current playback position for the 30fps timer.
+    /// Updates currentPosition from AVAudioPlayerNode's render timeline.
     func updateCurrentPosition() {
         guard isPlaying,
               let nodeTime   = playerNode.lastRenderTime,
