@@ -301,12 +301,12 @@ final class AudioEngine: ObservableObject {
     }
 
     private func setupMetering() {
-        // Pass nil format so each tap uses the node's native format — avoids
-        // kAudioUnitErr_FormatNotSupported (-10865) from format mismatches.
-        deckA.mixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
+        // Tap eqNode (post-EQ, pre-fader, pre-crossfader) so channel meters are
+        // unaffected by the crossfader. Channel fader is applied in software below.
+        deckA.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckA)
         }
-        deckB.mixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
+        deckB.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckB)
         }
         mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
@@ -352,14 +352,13 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Converts a raw peak (0–1 linear) + channel fader to a 0–1 meter value using
-    /// a dB scale (-48 dBFS → 0, 0 dBFS → 1). Crossfader is intentionally excluded
-    /// (channel meters are pre-crossfader, post-channel-fader, per DJ convention).
+    /// Converts raw peak + channel fader to 0–1 using a -60…0 dBFS scale.
+    /// Crossfader is excluded — taps are on eqNode which is pre-crossfader.
     private static func toMeterLevel(peak: Float, fader: Float) -> Float {
         let effective = peak * fader
         guard effective > 0.0001 else { return 0 }
         let db = 20 * log10(effective)
-        return max(0, min(1, (db + 48) / 48))
+        return max(0, min(1, (db + 60) / 60))     // -60…0 dBFS → 0…1
     }
 
     /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
