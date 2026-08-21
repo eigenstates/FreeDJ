@@ -306,16 +306,15 @@ final class AudioEngine: ObservableObject {
     }
 
     private func setupMetering() {
-        let format = engine.outputNode.outputFormat(forBus: 0)
-        
-        // Tap into each mixer to measure output levels
-        deckA.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        // Pass nil format so each tap uses the node's native format — avoids
+        // kAudioUnitErr_FormatNotSupported (-10865) from format mismatches.
+        deckA.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckA)
         }
-        deckB.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        deckB.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckB)
         }
-        mainMixer.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        mainMixer.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .master)
         }
     }
