@@ -322,37 +322,53 @@ final class AudioEngine: ObservableObject {
         let frames   = Int(buffer.frameLength)
         guard channels > 0, frames > 0 else { return }
 
-        // Peak detection (far more responsive than RMS for visual metering)
+        // Peak detection
         var peak: Float = 0
         for ch in 0..<channels {
-            for f in 0..<frames {
-                peak = max(peak, abs(floatData[ch][f]))
-            }
+            for f in 0..<frames { peak = max(peak, abs(floatData[ch][f])) }
         }
 
-        // Dispatch to main for thread-safe property reads and UI updates
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             switch levelType {
             case .deckA:
-                // Tap is pre-outputVolume on AVAudioMixerNode, so apply fader gain manually
-                let adjusted = min(1.0, peak * self.deckA.volume * self.deckA.mixerNode.outputVolume)
-                let attack: Float = adjusted > self.deckA.outputLevel ? 0.9 : 0.15
-                let smoothed = self.deckA.outputLevel * (1 - attack) + adjusted * attack
-                self.deckA.outputLevel = smoothed
-                self.outputLevelA = smoothed
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.deckA.volume,
+                    outputVol: self.deckA.mixerNode.outputVolume)
+                self.deckA.outputLevel = Self.smooth(normalized, current: self.deckA.outputLevel)
+                self.outputLevelA = self.deckA.outputLevel
             case .deckB:
-                let adjusted = min(1.0, peak * self.deckB.volume * self.deckB.mixerNode.outputVolume)
-                let attack: Float = adjusted > self.deckB.outputLevel ? 0.9 : 0.15
-                let smoothed = self.deckB.outputLevel * (1 - attack) + adjusted * attack
-                self.deckB.outputLevel = smoothed
-                self.outputLevelB = smoothed
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.deckB.volume,
+                    outputVol: self.deckB.mixerNode.outputVolume)
+                self.deckB.outputLevel = Self.smooth(normalized, current: self.deckB.outputLevel)
+                self.outputLevelB = self.deckB.outputLevel
             case .master:
-                let adjusted = min(1.0, peak * self.mainMixer.outputVolume)
-                let attack: Float = adjusted > self.outputLevelMaster ? 0.9 : 0.15
-                self.outputLevelMaster = self.outputLevelMaster * (1 - attack) + adjusted * attack
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.mainMixer.outputVolume,
+                    outputVol: 1.0)
+                self.outputLevelMaster = Self.smooth(normalized, current: self.outputLevelMaster)
             }
         }
+    }
+
+    /// Converts a raw peak (0–1 linear) + gain stages to a 0–1 meter value using
+    /// a dB scale (-48 dBFS → 0, 0 dBFS → 1). Correctly zeros when fader is at 0.
+    private static func toMeterLevel(peak: Float, fader: Float, outputVol: Float) -> Float {
+        let effective = peak * fader * outputVol
+        guard effective > 0.0001 else { return 0 }          // below noise floor → 0
+        let db = 20 * log10(effective)                        // convert to dBFS
+        return max(0, min(1, (db + 48) / 48))               // map -48…0 dBFS → 0…1
+    }
+
+    /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
+    private static func smooth(_ target: Float, current: Float) -> Float {
+        let attack: Float = target > current ? 0.9 : 0.15
+        let result = current * (1 - attack) + target * attack
+        return result < 0.01 ? 0 : result                    // snap to 0 near silence
     }
 
     // MARK: - Graph construction
