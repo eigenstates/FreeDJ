@@ -89,11 +89,13 @@ private struct VUMeterView: View {
 
     private func segmentColor(index: Int, lit: Bool) -> Color {
         guard lit else { return Color.gray.opacity(0.15) }
-        // Green zone: 0-50% (segments 0-8)
-        // Yellow zone: 50-82% (segments 9-13)
-        // Red zone: 82-100% (segments 14-16)
-        if index >= 14 { return .red }           // Red (82-100%)
-        if index >= 9  { return .yellow }        // Yellow (50-82%)
-        return .green                            // Green (0-50%)
+        // Calibrated to match professional DJ software (Serato/Traktor style):
+        // Scale is -48…0 dBFS across 17 segments.
+        // Red:    segments 15-16  →  -6…0 dBFS   (danger/clip zone)
+        // Yellow: segments 10-14  →  -20…-6 dBFS (working level)
+        // Green:  segments  0-9   →  -48…-20 dBFS (headroom)
+        if index >= 15 { return .red }
+        if index >= 10 { return .yellow }
+        return .green
     }
 }

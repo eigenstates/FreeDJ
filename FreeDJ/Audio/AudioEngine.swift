@@ -352,13 +352,16 @@ final class AudioEngine: ObservableObject {
         }
     }
 
-    /// Converts raw peak + channel fader to 0–1 using a -60…0 dBFS scale.
-    /// Crossfader is excluded — taps are on eqNode which is pre-crossfader.
+    /// Converts raw peak + channel fader to 0–1 using a -48…0 dBFS scale.
+    /// Applies standard audio taper to the fader so 50% position ≈ -20 dB,
+    /// matching the feel of a physical DJ mixer channel fader.
     private static func toMeterLevel(peak: Float, fader: Float) -> Float {
-        let effective = peak * fader
+        // Audio taper: 50% position → -20 dB, 100% → 0 dB, 0% → silence
+        let taperedFader: Float = fader < 0.001 ? 0 : pow(10, (fader - 1.0) * 2.0)
+        let effective = peak * taperedFader
         guard effective > 0.0001 else { return 0 }
         let db = 20 * log10(effective)
-        return max(0, min(1, (db + 60) / 60))     // -60…0 dBFS → 0…1
+        return max(0, min(1, (db + 48) / 48))   // -48…0 dBFS → 0…1
     }
 
     /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
