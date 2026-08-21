@@ -152,7 +152,7 @@ final class DeckController: ObservableObject {
     }
 
     // MARK: - File Loading
-    func load(url: URL) {
+    func load(url: URL, knownBPM: Double? = nil) {
         pause()
         pausedPosition = 0
         currentPosition = 0
@@ -183,7 +183,18 @@ final class DeckController: ObservableObject {
                 
                 try file.read(into: buffer)
                 let fileDuration = Double(file.length) / nativeFormat.sampleRate
-                let bpm = BPMAnalyzer.analyze(buffer: buffer)
+
+                // Use library-index BPM if available; otherwise analyse a 60s sample
+                let bpm: Double?
+                if let known = knownBPM {
+                    bpm = known
+                } else {
+                    let maxAnalysisFrames = AVAudioFrameCount(nativeFormat.sampleRate * 60)
+                    let savedLength = buffer.frameLength
+                    buffer.frameLength = min(savedLength, maxAnalysisFrames)
+                    bpm = BPMAnalyzer.analyze(buffer: buffer)
+                    buffer.frameLength = savedLength   // restore for waveform / seeking
+                }
 
                 DispatchQueue.main.async {
                     self.audioFile   = file

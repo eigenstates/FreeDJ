@@ -137,7 +137,7 @@ struct FileBrowserView: View {
                                     bpm: item.bpm,
                                     isSelected: isHighlighted
                                 ) {
-                                    deck.load(url: item.url)
+                                    deck.load(url: item.url, knownBPM: item.bpm)
                                     dismiss()
                                 }
                                 .id(idx)
