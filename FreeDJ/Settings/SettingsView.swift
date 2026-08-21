@@ -82,6 +82,9 @@ struct SettingsView: View {
     @State private var showMIDILearning = false
     @State private var showMIDIMappings = false
     @State private var midiLearning: MIDILearningMode?
+#if os(iOS)
+    @State private var showFolderPicker = false
+#endif
 
     var body: some View {
         NavigationStack {
@@ -121,17 +124,27 @@ struct SettingsView: View {
 #endif
 #if os(iOS)
                 Section("Music Library") {
-                    Text("Music files are loaded from Documents/FreeDJ Library in the app sandbox, or via the Files app browser.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Music Folder")
+                            Text(IOSMusicRootManager.shared.activeURL?.lastPathComponent
+                                 ?? "FreeDJ Library (default)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Spacer()
+                        Button("Choose…") { showFolderPicker = true }
+                    }
+
                     HStack {
                         Text("Indexed Files")
                         Spacer()
                         Text("\(libraryIndex.files.count)")
                             .foregroundStyle(.cyan)
                     }
-                    
+
                     Button(action: startRescan) {
                         HStack {
                             if indexer.isIndexing {
@@ -211,26 +224,32 @@ struct SettingsView: View {
 #if os(macOS)
         .frame(minWidth: 400, minHeight: 300)
 #endif
+#if os(iOS)
+        .fileImporter(
+            isPresented: $showFolderPicker,
+            allowedContentTypes: [.folder]
+        ) { result in
+            if case .success(let url) = result {
+                IOSMusicRootManager.shared.setMusicRoot(url)
+                startRescan()
+            }
+        }
+#endif
     }
     
     private func startRescan() {
         showIndexing = true
         let musicURL: URL
+        #if os(iOS)
+        musicURL = IOSMusicRootManager.shared.musicRootURL
+        #else
         if let configured = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") {
             musicURL = configured
         } else {
-            #if os(macOS)
             musicURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
                 ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
-            #else
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            let libraryRoot = docs.appendingPathComponent("FreeDJ Library", isDirectory: true)
-            if !FileManager.default.fileExists(atPath: libraryRoot.path) {
-                try? FileManager.default.createDirectory(at: libraryRoot, withIntermediateDirectories: true)
-            }
-            musicURL = libraryRoot
-            #endif
         }
+        #endif
         indexer.startIndexing(from: musicURL, existing: libraryIndex.files) { indexedFiles in
             libraryIndex.update(with: indexedFiles)
             showIndexing = false

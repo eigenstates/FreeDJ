@@ -73,3 +73,76 @@ class AudioLibraryIndex: ObservableObject {
         try? FileManager.default.removeItem(at: indexURL)
     }
 }
+
+// MARK: - iOS Music Root (security-scoped bookmark manager)
+#if os(iOS)
+/// Manages persistent access to a user-chosen music folder outside the app
+/// sandbox on iOS using security-scoped bookmarks.
+final class IOSMusicRootManager {
+    static let shared = IOSMusicRootManager()
+
+    private static let bookmarkKey = "FreeDJ.musicRootBookmark"
+    private static let urlKey      = "FreeDJ.musicRoot"
+
+    private(set) var activeURL: URL?
+    private var accessStarted = false
+
+    private init() { restoreAccess() }
+
+    /// The current music root. Returns the user-chosen folder if available,
+    /// otherwise falls back to Documents/FreeDJ Library.
+    var musicRootURL: URL {
+        if let url = activeURL { return url }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let root = docs.appendingPathComponent("FreeDJ Library", isDirectory: true)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return root
+    }
+
+    /// Call this when the user picks a new folder from the document picker.
+    /// The URL must be the one returned by `.fileImporter` / `UIDocumentPickerViewController`.
+    func setMusicRoot(_ url: URL) {
+        stopAccess()
+        let started = url.startAccessingSecurityScopedResource()
+        if let data = try? url.bookmarkData(options: .minimalBookmark,
+                                             includingResourceValuesForKeys: nil,
+                                             relativeTo: nil) {
+            UserDefaults.standard.set(data, forKey: Self.bookmarkKey)
+        }
+        UserDefaults.standard.set(url, forKey: Self.urlKey)
+        activeURL = url
+        accessStarted = started
+    }
+
+    /// Re-establishes access after an app relaunch using the stored bookmark.
+    private func restoreAccess() {
+        guard let data = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return }
+        var stale = false
+        guard let url = try? URL(resolvingBookmarkData: data,
+                                  options: .withoutUI,
+                                  relativeTo: nil,
+                                  bookmarkDataIsStale: &stale) else { return }
+        let started = url.startAccessingSecurityScopedResource()
+        activeURL = url
+        accessStarted = started
+        if stale {
+            // Refresh the bookmark while we have access
+            if let refreshed = try? url.bookmarkData(options: .minimalBookmark,
+                                                      includingResourceValuesForKeys: nil,
+                                                      relativeTo: nil) {
+                UserDefaults.standard.set(refreshed, forKey: Self.bookmarkKey)
+            }
+        }
+    }
+
+    private func stopAccess() {
+        if accessStarted, let url = activeURL {
+            url.stopAccessingSecurityScopedResource()
+        }
+        activeURL = nil
+        accessStarted = false
+    }
+
+    deinit { stopAccess() }
+}
+#endif
