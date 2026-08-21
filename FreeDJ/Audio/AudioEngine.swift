@@ -334,34 +334,32 @@ final class AudioEngine: ObservableObject {
             case .deckA:
                 let normalized = Self.toMeterLevel(
                     peak: peak,
-                    fader: self.deckA.volume,
-                    outputVol: self.deckA.mixerNode.outputVolume)
+                    fader: self.deckA.volume)
                 self.deckA.outputLevel = Self.smooth(normalized, current: self.deckA.outputLevel)
                 self.outputLevelA = self.deckA.outputLevel
             case .deckB:
                 let normalized = Self.toMeterLevel(
                     peak: peak,
-                    fader: self.deckB.volume,
-                    outputVol: self.deckB.mixerNode.outputVolume)
+                    fader: self.deckB.volume)
                 self.deckB.outputLevel = Self.smooth(normalized, current: self.deckB.outputLevel)
                 self.outputLevelB = self.deckB.outputLevel
             case .master:
                 let normalized = Self.toMeterLevel(
                     peak: peak,
-                    fader: self.mainMixer.outputVolume,
-                    outputVol: 1.0)
+                    fader: self.mainMixer.outputVolume)
                 self.outputLevelMaster = Self.smooth(normalized, current: self.outputLevelMaster)
             }
         }
     }
 
-    /// Converts a raw peak (0–1 linear) + gain stages to a 0–1 meter value using
-    /// a dB scale (-48 dBFS → 0, 0 dBFS → 1). Correctly zeros when fader is at 0.
-    private static func toMeterLevel(peak: Float, fader: Float, outputVol: Float) -> Float {
-        let effective = peak * fader * outputVol
-        guard effective > 0.0001 else { return 0 }          // below noise floor → 0
-        let db = 20 * log10(effective)                        // convert to dBFS
-        return max(0, min(1, (db + 48) / 48))               // map -48…0 dBFS → 0…1
+    /// Converts a raw peak (0–1 linear) + channel fader to a 0–1 meter value using
+    /// a dB scale (-48 dBFS → 0, 0 dBFS → 1). Crossfader is intentionally excluded
+    /// (channel meters are pre-crossfader, post-channel-fader, per DJ convention).
+    private static func toMeterLevel(peak: Float, fader: Float) -> Float {
+        let effective = peak * fader
+        guard effective > 0.0001 else { return 0 }
+        let db = 20 * log10(effective)
+        return max(0, min(1, (db + 48) / 48))
     }
 
     /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
