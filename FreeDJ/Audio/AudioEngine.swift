@@ -104,77 +104,77 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
     @Published var progress: Double = 0
     @Published var totalFiles: Int = 0
     @Published var indexedFiles: Int = 0
-    
+
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
-    
-    func startIndexing(from rootURL: URL, completion: @escaping ([IndexedAudioFile]) -> Void) {
+
+    /// Indexes audio files under `rootURL`.
+    /// - Parameter existing: Previously indexed files — already-known paths are skipped.
+    func startIndexing(from rootURL: URL, existing: [IndexedAudioFile] = [], completion: @escaping ([IndexedAudioFile]) -> Void) {
         isIndexing = true
         progress = 0
         totalFiles = 0
         indexedFiles = 0
         currentFile = ""
-        
+
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
-            
+
+            // Step 1: Find all audio files on disk
             var foundFiles: [URL] = []
             self.collectAudioFiles(from: rootURL, into: &foundFiles)
-            
+
+            // Step 2: Skip already-indexed files
+            let existingByPath = Dictionary(uniqueKeysWithValues: existing.map { ($0.path, $0) })
+            let newFiles = foundFiles.filter { existingByPath[$0.path] == nil }
+            let retained = foundFiles.compactMap { existingByPath[$0.path] }
+
             DispatchQueue.main.async {
-                self.totalFiles = foundFiles.count
+                self.totalFiles = newFiles.count
             }
-            
-            // Process files concurrently (up to 4 at once)
-            let concurrentQueue = DispatchQueue(label: "FreeDJ.indexer", attributes: .concurrent)
-            let group = DispatchGroup()
+
+            // Step 3: Index new files in parallel
             let lock = NSLock()
-            var indexedFiles: [IndexedAudioFile] = []
-            var completedCount = 0
-            let total = foundFiles.count
-            
-            for fileURL in foundFiles {
-                group.enter()
-                concurrentQueue.async {
-                    DispatchQueue.main.async {
-                        self.currentFile = fileURL.lastPathComponent
-                    }
-                    
-                    let result = self.indexFile(fileURL)
-                    
+            var newIndexed: [IndexedAudioFile] = []
+            var processedCount = 0
+
+            DispatchQueue.concurrentPerform(iterations: newFiles.count) { idx in
+                let fileURL = newFiles[idx]
+
+                DispatchQueue.main.async {
+                    self.currentFile = fileURL.lastPathComponent
+                }
+
+                if let indexed = self.indexFile(fileURL) {
                     lock.lock()
-                    completedCount += 1
-                    if let indexed = result {
-                        indexedFiles.append(indexed)
-                    }
-                    let done = completedCount
-                    let count = indexedFiles.count
+                    newIndexed.append(indexed)
+                    processedCount += 1
+                    let done = processedCount
                     lock.unlock()
-                    
+
                     DispatchQueue.main.async {
-                        self.progress = Double(done) / Double(max(1, total))
-                        self.indexedFiles = count
+                        self.indexedFiles = done
+                        self.progress = Double(done) / Double(max(1, newFiles.count))
                     }
-                    group.leave()
                 }
             }
-            
-            group.wait()
-            
+
+            let combined = retained + newIndexed
+
             DispatchQueue.main.async {
                 self.isIndexing = false
                 self.progress = 1.0
-                completion(indexedFiles)
+                completion(combined)
             }
         }
     }
-    
+
     private func collectAudioFiles(from url: URL, into files: inout [URL]) {
         guard let enumerator = FileManager.default.enumerator(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else { return }
-        
+
         for case let fileURL as URL in enumerator {
             let ext = fileURL.pathExtension.lowercased()
             if audioExts.contains(ext) {
@@ -182,11 +182,10 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
             }
         }
     }
-    
+
     private func indexFile(_ url: URL) -> IndexedAudioFile? {
         guard let duration = getAudioDuration(url) else { return nil }
         let bpm = getAudioBPM(url)
-        
         return IndexedAudioFile(
             id: url.path,
             path: url.path,
@@ -196,39 +195,60 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
             dateIndexed: Date()
         )
     }
-    
+
     private func getAudioDuration(_ url: URL) -> TimeInterval? {
         do {
             let audioFile = try AVAudioFile(forReading: url)
-            let frameCount = audioFile.length
-            let sampleRate = audioFile.processingFormat.sampleRate
-            return Double(frameCount) / sampleRate
+            return Double(audioFile.length) / audioFile.processingFormat.sampleRate
         } catch {
             return nil
         }
     }
-    
+
     private func getAudioBPM(_ url: URL) -> Double? {
+        // Fast path: read BPM from embedded metadata (ID3 / iTunes tags)
+        if let bpm = getBPMFromMetadata(url) { return bpm }
+
+        // Slow path: audio analysis — read 30 s from 20% into the track
         do {
             let audioFile = try AVAudioFile(forReading: url)
             let sampleRate = audioFile.processingFormat.sampleRate
             let totalFrames = audioFile.length
-            
-            // Read a 30-second chunk from 20% into the track (past intro, into rhythm)
             let chunkFrames = AVAudioFrameCount(min(AVAudioFramePosition(sampleRate * 30), totalFrames))
-            let startFrame = AVAudioFramePosition(Double(totalFrames) * 0.20)
-            let clampedStart = min(startFrame, totalFrames - AVAudioFramePosition(chunkFrames))
-            
-            audioFile.framePosition = max(0, clampedStart)
-            
+            let startFrame = min(AVAudioFramePosition(Double(totalFrames) * 0.20),
+                                 totalFrames - AVAudioFramePosition(chunkFrames))
+            audioFile.framePosition = max(0, startFrame)
+
             guard let buffer = AVAudioPCMBuffer(pcmFormat: audioFile.processingFormat,
                                                 frameCapacity: chunkFrames) else { return nil }
             try audioFile.read(into: buffer, frameCount: chunkFrames)
-            
             return BPMAnalyzer.analyze(buffer: buffer)
         } catch {
             return nil
         }
+    }
+
+    /// Reads BPM from embedded tags without decoding audio data.
+    private func getBPMFromMetadata(_ url: URL) -> Double? {
+        let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+
+        // iTunes / M4A tag
+        let iTunesItems = AVMetadataItem.metadataItems(
+            from: asset.metadata,
+            withKey: AVMetadataKey.iTunesMetadataKeyBeatsPerMin,
+            keySpace: .iTunes
+        )
+        if let val = iTunesItems.first?.numberValue?.doubleValue, val >= 60, val <= 200 { return val }
+
+        // ID3 TBPM frame
+        let id3Items = AVMetadataItem.metadataItems(
+            from: asset.metadata,
+            withKey: "TBPM",
+            keySpace: .id3
+        )
+        if let str = id3Items.first?.stringValue, let val = Double(str), val >= 60, val <= 200 { return val }
+
+        return nil
     }
 }
 #endif // !os(iOS)

@@ -231,7 +231,7 @@ struct SettingsView: View {
             musicURL = libraryRoot
             #endif
         }
-        indexer.startIndexing(from: musicURL) { indexedFiles in
+        indexer.startIndexing(from: musicURL, existing: libraryIndex.files) { indexedFiles in
             libraryIndex.update(with: indexedFiles)
             showIndexing = false
         }
