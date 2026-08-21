@@ -41,6 +41,11 @@ struct CrossfaderView: View {
                             // Clamp X to track bounds
                             x = max(0, min(drag.location.x, geo.size.width))
                         }
+                        .onChanged { drag in
+                            let clampedX = max(0, min(drag.location.x, geo.size.width))
+                            let normalized = Float(clampedX / geo.size.width) * 2 - 1
+                            value = min(1, max(-1, normalized))
+                        }
                         .onEnded { drag in
                             let clampedX = max(0, min(drag.location.x, geo.size.width))
                             let normalized = Float(clampedX / geo.size.width) * 2 - 1
