@@ -273,11 +273,6 @@ final class AudioEngine: ObservableObject {
     @Published var outputLevelB: Float = 0
     @Published var outputLevelMaster: Float = 0
 
-    private var levelABuffers: [Float] = []
-    private var levelBBuffers: [Float] = []
-    private var levelMasterBuffers: [Float] = []
-    private let levelLock = NSLock()
-
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
         didSet { mainMixer.outputVolume = masterVolume }
@@ -306,16 +301,15 @@ final class AudioEngine: ObservableObject {
     }
 
     private func setupMetering() {
-        let format = engine.outputNode.outputFormat(forBus: 0)
-        
-        // Tap into each mixer to measure output levels
-        deckA.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        // Tap eqNode (post-EQ, pre-fader, pre-crossfader) so channel meters are
+        // unaffected by the crossfader. Channel fader is applied in software below.
+        deckA.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckA)
         }
-        deckB.mixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        deckB.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .deckB)
         }
-        mainMixer.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             self?.measureLevel(buffer: buffer, levelType: .master)
         }
     }
@@ -325,46 +319,56 @@ final class AudioEngine: ObservableObject {
     private func measureLevel(buffer: AVAudioPCMBuffer, levelType: LevelType) {
         guard let floatData = buffer.floatChannelData else { return }
         let channels = Int(buffer.format.channelCount)
-        let frames = Int(buffer.frameLength)
+        let frames   = Int(buffer.frameLength)
         guard channels > 0, frames > 0 else { return }
 
-        var sumSquares: Float = 0
+        // Peak detection
+        var peak: Float = 0
         for ch in 0..<channels {
-            for f in 0..<frames {
-                let sample = floatData[ch][f]
-                sumSquares += sample * sample
-            }
+            for f in 0..<frames { peak = max(peak, abs(floatData[ch][f])) }
         }
 
-        let rms = sqrt(sumSquares / Float(channels * frames))
-        let level = min(1.0, rms * 2.0)  // Scale RMS to 0-1 range (clipping at 1.0)
-
-        levelLock.lock()
-        defer { levelLock.unlock() }
-
-        switch levelType {
-        case .deckA:
-            levelABuffers.append(level)
-            if levelABuffers.count >= 3 {
-                let average = levelABuffers.reduce(0, +) / Float(levelABuffers.count)
-                DispatchQueue.main.async { self.outputLevelA = average }
-                levelABuffers.removeAll()
-            }
-        case .deckB:
-            levelBBuffers.append(level)
-            if levelBBuffers.count >= 3 {
-                let average = levelBBuffers.reduce(0, +) / Float(levelBBuffers.count)
-                DispatchQueue.main.async { self.outputLevelB = average }
-                levelBBuffers.removeAll()
-            }
-        case .master:
-            levelMasterBuffers.append(level)
-            if levelMasterBuffers.count >= 3 {
-                let average = levelMasterBuffers.reduce(0, +) / Float(levelMasterBuffers.count)
-                DispatchQueue.main.async { self.outputLevelMaster = average }
-                levelMasterBuffers.removeAll()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            switch levelType {
+            case .deckA:
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.deckA.volume)
+                self.deckA.outputLevel = Self.smooth(normalized, current: self.deckA.outputLevel)
+                self.outputLevelA = self.deckA.outputLevel
+            case .deckB:
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.deckB.volume)
+                self.deckB.outputLevel = Self.smooth(normalized, current: self.deckB.outputLevel)
+                self.outputLevelB = self.deckB.outputLevel
+            case .master:
+                let normalized = Self.toMeterLevel(
+                    peak: peak,
+                    fader: self.mainMixer.outputVolume)
+                self.outputLevelMaster = Self.smooth(normalized, current: self.outputLevelMaster)
             }
         }
+    }
+
+    /// Converts raw peak + channel fader to 0–1 using a -48…0 dBFS scale.
+    /// Applies standard audio taper to the fader so 50% position ≈ -20 dB,
+    /// matching the feel of a physical DJ mixer channel fader.
+    private static func toMeterLevel(peak: Float, fader: Float) -> Float {
+        // Audio taper: 50% position → -20 dB, 100% → 0 dB, 0% → silence
+        let taperedFader: Float = fader < 0.001 ? 0 : pow(10, (fader - 1.0) * 2.0)
+        let effective = peak * taperedFader
+        guard effective > 0.0001 else { return 0 }
+        let db = 20 * log10(effective)
+        return max(0, min(1, (db + 48) / 48))   // -48…0 dBFS → 0…1
+    }
+
+    /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
+    private static func smooth(_ target: Float, current: Float) -> Float {
+        let attack: Float = target > current ? 0.9 : 0.15
+        let result = current * (1 - attack) + target * attack
+        return result < 0.01 ? 0 : result                    // snap to 0 near silence
     }
 
     // MARK: - Graph construction
@@ -459,6 +463,8 @@ final class AudioEngine: ObservableObject {
             let outputFormat = engine.outputNode.outputFormat(forBus: 0)
             engine.connect(engine.mainMixerNode, to: engine.outputNode, format: outputFormat)
             #endif
+
+            setupMetering()
         } catch {
             print("FreeDJ: AudioEngine failed to start: \(error)")
         }
