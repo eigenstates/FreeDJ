@@ -22,7 +22,13 @@ final class CueOutputEngine: ObservableObject {
     private let playerA   = AVAudioPlayerNode()
     private let playerB   = AVAudioPlayerNode()
 
-    /// true when the cue engine is running and ready to play.
+    // Observe each deck's isPlaying so transport controls work while CUE is active
+    private var cueACancellable: AnyCancellable?
+    private var cueBCancellable: AnyCancellable?
+
+    /// true only when the cue engine is routed to a real separate output device.
+    /// Stays false until actual device routing is confirmed — prevents the cue
+    /// engine from doubling audio on the main output.
     @Published private(set) var isAvailable = false
 
     // MARK: - Init
@@ -32,13 +38,8 @@ final class CueOutputEngine: ObservableObject {
         cueEngine.attach(playerB)
         cueEngine.connect(playerA, to: cueEngine.mainMixerNode, format: nil)
         cueEngine.connect(playerB, to: cueEngine.mainMixerNode, format: nil)
-
-        // Start the cue engine immediately on the default output device.
-        // On macOS this is the same as the main engine until device selection
-        // is wired up. On iOS, multiRoute reconfiguration may restart it.
-        try? cueEngine.start()
-        isAvailable = cueEngine.isRunning
-
+        // Do NOT start the engine or set isAvailable here — it will play on the
+        // default output (same as main engine) until device routing is confirmed.
         #if os(iOS)
         observeIOSRoute()
         #endif
@@ -46,14 +47,34 @@ final class CueOutputEngine: ObservableObject {
 
     // MARK: - Public API
 
-    /// Play the deck's current track position on the cue output.
+    /// Start cue monitoring for a deck. Mirrors the deck's transport state so
+    /// pause/play/seek are respected while CUE is active.
     func startCue(for deck: DeckController) {
         guard isAvailable else { return }
-        deck.scheduleCuePlayback(on: deck.id == .a ? playerA : playerB)
+        let player = deck.id == .a ? playerA : playerB
+
+        // Observe transport state — stop/restart cue player as deck plays/pauses
+        let cancellable = deck.$isPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak deck] playing in
+                guard let self, let deck else { return }
+                if playing {
+                    deck.scheduleCuePlayback(on: player)
+                } else {
+                    player.stop()
+                }
+            }
+        if deck.id == .a { cueACancellable = cancellable }
+        else              { cueBCancellable = cancellable }
+
+        // Kick off immediately if deck is already playing
+        if deck.isPlaying { deck.scheduleCuePlayback(on: player) }
     }
 
-    /// Stop cue playback for the given deck.
+    /// Stop cue monitoring for a deck.
     func stopCue(for deck: DeckController) {
+        if deck.id == .a { cueACancellable = nil }
+        else              { cueBCancellable = nil }
         (deck.id == .a ? playerA : playerB).stop()
     }
 
