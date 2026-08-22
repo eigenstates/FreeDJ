@@ -22,9 +22,6 @@ final class DeckController: ObservableObject {
     @Published var isCueActive: Bool = false {
         didSet { onCueChanged?(self) }
     }
-    @Published var isBeatMatchEnabled: Bool = false {
-        didSet { onBeatMatchChanged?(self) }
-    }
     @Published var volume: Float = 0.8 {
         didSet { mixerNode.volume = volume }
     }
@@ -56,7 +53,6 @@ final class DeckController: ObservableObject {
 
     /// Callbacks set by AudioEngine
     var onCueChanged: ((DeckController) -> Void)?
-    var onBeatMatchChanged: ((DeckController) -> Void)?
     var audioEngine: AVAudioEngine?
 
     // MARK: - Init
@@ -199,7 +195,6 @@ final class DeckController: ObservableObject {
                 self.isPlaying = false
                 self.pausedPosition = 0
                 self.currentPosition = 0
-                self.isBeatMatchEnabled = false
             }
         }
         playerNode.play()
@@ -234,11 +229,6 @@ final class DeckController: ObservableObject {
 
     func rewindToBeginning() {
         seekTo(fraction: 0.0)
-    }
-
-    // MARK: - Beat-match rate
-    func applyTimePitchRate(_ rate: Float) {
-        timePitchNode.rate = rate
     }
 }
 

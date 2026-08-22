@@ -795,7 +795,6 @@
 			<array>
 				<string>AB6916BDF62D36ABCE513C51</string>
 				<string>5B78D09D71ECE296C2B07295</string>
-				<string>83D006B4CB6112CE4BB5FC47</string>
 				<string>034E88A1465414FA90607F4C</string>
 				<string>A9678E6BC8D0E56D30C4F56C</string>
 				<string>E12935133A7DB30CF79CBB9B</string>
@@ -976,13 +975,6 @@
 			<key>name</key>
 			<string>Release</string>
 		</dict>
-		<key>83D006B4CB6112CE4BB5FC47</key>
-		<dict>
-			<key>fileRef</key>
-			<string>8CF97B125C0F338029845213</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
 		<key>848577CEFABA7993E7E1A6F6</key>
 		<dict>
 			<key>explicitFileType</key>
@@ -1027,17 +1019,6 @@
 			<string>Debug</string>
 			<key>isa</key>
 			<string>XCConfigurationList</string>
-		</dict>
-		<key>8CF97B125C0F338029845213</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>BeatMatchController.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
 		</dict>
 		<key>8D3151D4D997F28B48430CCB</key>
 		<dict>
@@ -1180,7 +1161,6 @@
 			<key>children</key>
 			<array>
 				<string>A73435D4621B0A1E4DF975EC</string>
-				<string>8CF97B125C0F338029845213</string>
 				<string>E7EB9D0E2FD30B592529F722</string>
 				<string>E7703EF3250A2F9734928C2B</string>
 				<string>66689940EEA32FAA3B596FDB</string>
@@ -1482,7 +1462,6 @@
 			<array>
 				<string>05965F1B0E82C657C475E75F</string>
 				<string>5EEBB4EC660532B0A1139DDE</string>
-				<string>8D3151D4D997F28B48430CCB</string>
 				<string>C328EDFF00A24A6E9B50E676</string>
 				<string>4F76504B81BF5E6F2B42651C</string>
 				<string>FA2C749637993A024C28AF9A</string>

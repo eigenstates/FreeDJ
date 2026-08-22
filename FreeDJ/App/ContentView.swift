@@ -19,7 +19,6 @@ struct ContentView: View {
 
     @StateObject private var waveformA: WaveformData
     @StateObject private var waveformB: WaveformData
-    @StateObject private var beatMatch: BeatMatchController
     @StateObject private var controlMapper = ControlMapper()
 
     @State private var showBrowserA = false
@@ -37,8 +36,6 @@ struct ContentView: View {
         self.midiManager = midiManager
         _waveformA   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
         _waveformB   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
-        _beatMatch   = StateObject(wrappedValue: BeatMatchController(deckA: audioEngine.deckA,
-                                                                      deckB: audioEngine.deckB))
         print("✓ ContentView initialized, about to create ControlMapper...")
     }
 

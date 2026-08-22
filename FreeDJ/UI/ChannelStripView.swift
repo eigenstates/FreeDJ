@@ -29,33 +29,13 @@ struct ChannelStripView: View {
     var body: some View {
         VStack(spacing: stackSpacing) {
 
-            // BPM + Beat Match
+            // BPM display
             HStack(spacing: compact ? 6 : 8) {
                 Text(bpmLabel)
                     .font(.system(size: headerFont, weight: .semibold, design: .monospaced))
                     .foregroundStyle(deck.detectedBPM != nil ? accentColor : .gray)
 
                 Spacer()
-
-                if compact {
-                    Button(action: { deck.isBeatMatchEnabled.toggle() }) {
-                        Text("BM")
-                            .font(.system(size: toggleFont, weight: .bold))
-                            .foregroundStyle(deck.isBeatMatchEnabled ? .black : .white)
-                            .frame(width: 30, height: 20)
-                            .background(deck.isBeatMatchEnabled ? Color.green : Color.white.opacity(0.12))
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(deck.detectedBPM == nil)
-                } else {
-                    Toggle(isOn: $deck.isBeatMatchEnabled) {
-                        Text("BeatMatch")
-                            .font(.system(size: toggleFont, weight: .medium))
-                    }
-                    .toggleStyle(SwitchToggleStyle(tint: .green))
-                    .disabled(deck.detectedBPM == nil)
-                }
             }
             .padding(.horizontal, horizontalPadding)
 
