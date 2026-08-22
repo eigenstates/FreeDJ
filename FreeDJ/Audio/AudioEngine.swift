@@ -398,18 +398,16 @@ final class AudioEngine: ObservableObject {
         engine.connect(deck.mixerNode,     to: mainMixer,          format: format)
     }
 
-    /// Starts or stops headphone cue monitoring for a deck.
-    /// The deck always remains in the main mix — CUE is a parallel monitoring
-    /// path (pre-fader listen), not exclusive routing. This matches how Pioneer,
-    /// Serato, and Traktor implement CUE: the crossfader controls the main output,
-    /// the CUE button controls what the DJ hears in headphones.
+    /// Silences the deck from the main mix when CUE is active (via applyCrossfade)
+    /// and starts/stops headphone monitoring. The audio graph is never modified,
+    /// so the main mix is glitch-free when CUE is toggled.
     func updateCueRouting(for deck: DeckController) {
+        applyCrossfade()  // re-evaluates each deck's outputVolume with current CUE state
         if deck.isCueActive {
             cueOutput.startCue(for: deck)
         } else {
             cueOutput.stopCue(for: deck)
         }
-        // No graph changes — no routing disruption, no skips in the main mix.
     }
 
     // MARK: - Engine start
@@ -460,8 +458,10 @@ final class AudioEngine: ObservableObject {
         let x = crossfader  // −1…+1
         let gainA = cos(Float((x + 1) / 2) * .pi / 2)
         let gainB = cos(Float((1 - x) / 2) * .pi / 2)
-        deckA.mixerNode.outputVolume = gainA
-        deckB.mixerNode.outputVolume = gainB
+        // A CUE-active deck is silenced from the main mix (outputVolume = 0).
+        // The audio graph is never disconnected, so no skips or rendering gaps occur.
+        deckA.mixerNode.outputVolume = deckA.isCueActive ? 0 : gainA
+        deckB.mixerNode.outputVolume = deckB.isCueActive ? 0 : gainB
     }
 
     // MARK: - iOS audio session events
