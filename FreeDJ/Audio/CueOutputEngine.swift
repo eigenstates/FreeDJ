@@ -55,8 +55,11 @@ final class CueOutputEngine: ObservableObject {
         guard isAvailable else { return }
         #if os(macOS)
         startCueMac(for: deck)
-        // Observe transport: stop/restart cue sound when deck plays/pauses
+        // dropFirst() skips the immediate emission of the current value — without it,
+        // the sink fires instantly and calls startCueMac a second time, creating an
+        // orphaned NSSound (NSSound retains itself during playback) that can't be stopped.
         let cancellable = deck.$isPlaying
+            .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak deck] playing in
                 guard let self, let deck else { return }
@@ -68,6 +71,7 @@ final class CueOutputEngine: ObservableObject {
         #else
         let player = deck.id == .a ? playerA : playerB
         let cancellable = deck.$isPlaying
+            .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak deck] playing in
                 guard let self, let deck else { return }
@@ -109,6 +113,9 @@ final class CueOutputEngine: ObservableObject {
     // Override startCue to use NSSound on macOS
     func startCueMac(for deck: DeckController) {
         guard isAvailable, let url = deck.loadedFileURL else { return }
+        // Always stop the existing sound first — NSSound retains itself during
+        // playback, so an unreferenced playing sound will continue indefinitely.
+        if deck.id == .a { cueSoundA?.stop() } else { cueSoundB?.stop() }
         let sound = NSSound(contentsOf: url, byReference: true)
         sound?.playbackDeviceIdentifier = cueDeviceUID
         sound?.currentTime = deck.currentPosition
