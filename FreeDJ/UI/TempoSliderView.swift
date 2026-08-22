@@ -118,15 +118,9 @@ struct TempoSliderView: View {
         return max(-range, min(range, raw))
     }
 
-    /// Snap to nearest 1/8 BPM when BPM is known, else 0.1% steps.
+    /// Clamps tempo to valid range (no snapping).
     private func snap(_ raw: Float) -> Float {
-        if let bpm, bpm > 0 {
-            let step: Double = 0.125   // 1/8 BPM
-            let bpmOff = Double(raw) / 100.0 * bpm
-            let snapped = (bpmOff / step).rounded() * step
-            return max(-range, min(range, Float(snapped / bpm * 100.0)))
-        }
-        return max(-range, min(range, (raw * 10).rounded() / 10))
+        return max(-range, min(range, raw))
     }
 
     // MARK: - Tick computation
