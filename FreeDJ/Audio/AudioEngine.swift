@@ -414,6 +414,12 @@ final class AudioEngine: ObservableObject {
         } else {
             engine.connect(deck.mixerNode, to: mainMixer, format: outputFormat)
             cueOutput.stopCue(for: deck)
+            // When routed to the silent cueMixer the render thread stopped pulling
+            // from the playerNode, abandoning its scheduled audio. Seek back to the
+            // current position so the player reschedules and resumes on the main mix.
+            if deck.isPlaying && deck.duration > 0 {
+                deck.seekTo(fraction: deck.currentPosition / deck.duration)
+            }
         }
     }
 
