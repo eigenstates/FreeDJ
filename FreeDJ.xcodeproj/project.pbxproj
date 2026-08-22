@@ -814,6 +814,8 @@
 				<string>F54A714B6B7923FDF197E007</string>
 				<string>EB05A2D66CFFA10CE84D4A19</string>
 				<string>BE1234567890ABCDEF012345</string>
+				<string>CUE003BUILDF00000000003</string>
+				<string>CUE005BUILDF00000000005</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1168,6 +1170,8 @@
 				<string>66689940EEA32FAA3B596FDB</string>
 				<string>0B05C21F3F8245D3A1CA2E9F</string>
 				<string>9DB033EBC054482A80C94A11</string>
+				<string>CUE001FILEREF00000000001</string>
+				<string>CUE002FILEREF00000000002</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -1485,6 +1489,8 @@
 				<string>77AC16A8AAD44404B11CEDD3</string>
 				<string>30C4F8A2E5FB419BAEC7A41B</string>
 				<string>CE1234567890ABCDEF012345</string>
+				<string>CUE004BUILDF00000000004</string>
+				<string>CUE006BUILDF00000000006</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1508,6 +1514,56 @@
 			<string>VerticalSliderView.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
+		</dict>
+		<key>CUE001FILEREF00000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>CueOutputEngine.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>CUE002FILEREF00000000002</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>AudioDeviceManager.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>CUE003BUILDF00000000003</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE001FILEREF00000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE004BUILDF00000000004</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE001FILEREF00000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE005BUILDF00000000005</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE002FILEREF00000000002</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE006BUILDF00000000006</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE002FILEREF00000000002</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 		<key>AE1234567890ABCDEF012345</key>
 		<dict>

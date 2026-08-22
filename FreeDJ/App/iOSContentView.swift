@@ -140,7 +140,7 @@ struct iOSContentView: View {
             FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView(controlMapper: controlMapper, midiManager: midiManager, libraryIndex: libraryIndex)
+            SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)
         }
         .onAppear {
             wireUpMIDI()

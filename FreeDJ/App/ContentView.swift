@@ -99,7 +99,7 @@ struct ContentView: View {
             FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView(controlMapper: controlMapper, midiManager: midiManager, libraryIndex: libraryIndex)
+            SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)
         }
         // Wire up cue routing callbacks and MIDI control dispatch
         .onAppear {

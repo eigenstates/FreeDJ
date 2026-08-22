@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import CoreAudio
+#endif
 
 #if os(macOS)
 struct LibraryIndexingView: View {
@@ -75,8 +78,12 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var controlMapper: ControlMapper
     let midiManager: MIDIInputManager
+    @ObservedObject var audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
     @StateObject private var indexer = AudioLibraryIndexer()
+#if os(macOS)
+    @ObservedObject private var deviceManager = AudioDeviceManager.shared
+#endif
     
     @State private var showIndexing = false
     @State private var showMIDILearning = false
@@ -120,6 +127,35 @@ struct SettingsView: View {
                         }
                     }
                     .disabled(indexer.isIndexing)
+                }
+
+                Section("Cue Output") {
+                    HStack {
+                        Text("Headphone Device")
+                        Spacer()
+                        Picker("", selection: Binding(
+                            get: { AudioDeviceID(UserDefaults.standard.integer(forKey: "FreeDJ.cueOutputDeviceID")) },
+                            set: { audioEngine.cueOutput.setOutputDevice($0) }
+                        )) {
+                            Text("None").tag(AudioDeviceID(0))
+                            ForEach(deviceManager.devices) { device in
+                                Text(device.name).tag(device.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(maxWidth: 200)
+                        Button { AudioDeviceManager.shared.refresh() } label: {
+                            Image(systemName: "arrow.clockwise").font(.caption)
+                        }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                    }
+                    if audioEngine.cueOutput.isAvailable {
+                        Label("Cue output active", systemImage: "headphones")
+                            .font(.caption).foregroundStyle(.green)
+                    } else {
+                        Text("Select a device to enable headphone cue monitoring.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
 #endif
 #if os(iOS)

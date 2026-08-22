@@ -233,6 +233,19 @@ final class DeckController: ObservableObject {
     func rewindToBeginning() {
         seekTo(fraction: 0.0)
     }
+
+    /// Schedules the current track position on an external player node (cue engine).
+    /// The player must already be attached to a separate AVAudioEngine.
+    func scheduleCuePlayback(on playerNode: AVAudioPlayerNode) {
+        guard let file = audioFile else { return }
+        let startFrame = AVAudioFramePosition(max(0, currentPosition * sampleRate))
+        let frameCount = AVAudioFrameCount(max(0, Int64(file.length) - startFrame))
+        guard frameCount > 0 else { return }
+        playerNode.stop()
+        playerNode.scheduleSegment(file, startingFrame: startFrame,
+                                   frameCount: frameCount, at: nil)
+        playerNode.play()
+    }
 }
 
 private extension Double {

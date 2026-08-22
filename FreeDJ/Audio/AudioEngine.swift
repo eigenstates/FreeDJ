@@ -266,7 +266,10 @@ final class AudioEngine: ObservableObject {
     // MARK: - Private engine
     private let engine = AVAudioEngine()
     private let mainMixer: AVAudioMixerNode
-    private let cueMixer = AVAudioMixerNode()
+    private let cueMixer = AVAudioMixerNode()  // Receives cue-active deck; isolated from main mix
+
+    /// Cue monitoring engine — drives a separate output (headphones).
+    let cueOutput = CueOutputEngine()
 
     // MARK: - Real-time output levels (0-1 normalized)
     @Published var outputLevelA: Float = 0
@@ -386,13 +389,9 @@ final class AudioEngine: ObservableObject {
         connectChain(deckA, format: format)
         connectChain(deckB, format: format)
 
-        // Route cueMixer into mainMixer so cue audio is audible on the main output.
-        // TODO: Replace with proper per-platform multi-output routing (see updateCueRouting).
-        engine.connect(cueMixer, to: mainMixer, format: format)
-
-        // NOTE: Do NOT connect mainMixerNode→outputNode here on macOS.
-        // The output format isn't finalised until after engine.start().
-        // On iOS, AVAudioEngine wires mainMixerNode→outputNode automatically.
+        // cueMixer is intentionally NOT connected to mainMixer — it is a
+        // silent sink that isolates cue-active decks from the main mix.
+        // The cue engine plays the track separately on the cue output.
 
         engine.mainMixerNode.outputVolume = masterVolume
     }
@@ -404,35 +403,17 @@ final class AudioEngine: ObservableObject {
         engine.connect(deck.mixerNode,     to: mainMixer,          format: format)
     }
 
-    /// Re-routes a deck's mixer output to the cue bus when cue is active,
-    /// and back to main when deactivated.
-    ///
-    /// TODO: Implement proper per-platform cue monitoring:
-    ///
-    /// iOS:
-    ///   Use AVAudioSession category `.multiRoute` to simultaneously output
-    ///   the main mix to the built-in speaker and the cue mix to headphones.
-    ///   Listen for `AVAudioSession.routeChangeNotification` to detect when
-    ///   headphones are plugged/unplugged and re-route accordingly.
-    ///   Reference: AVAudioSession.setCategory(.multiRoute, options: [])
-    ///
-    /// macOS:
-    ///   Enumerate CoreAudio devices via AudioObjectGetPropertyData with
-    ///   kAudioHardwarePropertyDevices to find the headphone output device.
-    ///   Create a second AVAudioEngine instance targeting that device UID
-    ///   (set via AVAudioOutputNode), or build a CoreAudio aggregate device
-    ///   that combines speakers + headphones into a single multi-channel output.
-    ///   Let the user select which device is "headphones" in Settings.
-    ///
-    /// For now, cueMixer feeds into mainMixer so cue audio is audible on
-    /// the main output rather than silently dropped.
+    /// Routes a deck's output to cueMixer (silent sink, out of main mix) when CUE
+    /// is active, and starts/stops the cue engine for headphone pre-listening.
     func updateCueRouting(for deck: DeckController) {
         let outputFormat = engine.outputNode.outputFormat(forBus: 0)
         engine.disconnectNodeOutput(deck.mixerNode)
         if deck.isCueActive {
-            engine.connect(deck.mixerNode, to: cueMixer,   format: outputFormat)
+            engine.connect(deck.mixerNode, to: cueMixer,  format: outputFormat)
+            cueOutput.startCue(for: deck)
         } else {
-            engine.connect(deck.mixerNode, to: mainMixer,  format: outputFormat)
+            engine.connect(deck.mixerNode, to: mainMixer, format: outputFormat)
+            cueOutput.stopCue(for: deck)
         }
     }
 
@@ -469,6 +450,11 @@ final class AudioEngine: ObservableObject {
             #endif
 
             setupMetering()
+
+            #if os(macOS)
+            // Restore the user's previously chosen cue output device
+            cueOutput.restoreSavedDevice()
+            #endif
         } catch {
             print("FreeDJ: AudioEngine failed to start: \(error)")
         }
@@ -486,9 +472,9 @@ final class AudioEngine: ObservableObject {
     // MARK: - iOS audio session events
 #if os(iOS)
     @objc private func handleRouteChange(_ notification: Notification) {
-        // Headphones plugged/unplugged: rebuild cue routing
-        updateCueRouting(for: deckA)
-        updateCueRouting(for: deckB)
+        // CueOutputEngine observes route changes independently via its own observer.
+        // Main engine restarts if the session was interrupted.
+        if !engine.isRunning { try? engine.start() }
     }
 
     @objc private func handleInterruption(_ notification: Notification) {
