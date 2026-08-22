@@ -15,6 +15,7 @@ struct ChannelStripView: View {
     private var horizontalPadding: CGFloat { compact ? 6 : 8 }
     private var controlSpacing: CGFloat { compact ? 6 : 12 }
     private var faderWidth: CGFloat { compact ? 24 : 30 }
+    private var tempoSliderWidth: CGFloat { compact ? 18 : 22 }
     private var faderHeight: CGFloat { compact ? 82 : 140 }
     private var knobScale: CGFloat { compact ? 0.72 : 1.0 }
     private var transportSpacing: CGFloat { compact ? 6 : 12 }
@@ -39,10 +40,13 @@ struct ChannelStripView: View {
             }
             .padding(.horizontal, horizontalPadding)
 
-            // Volume fader + EQ/Pan knobs
+            // Volume fader + Tempo slider + EQ/Pan knobs
             HStack(alignment: .center, spacing: controlSpacing) {
                 let fader = VerticalSliderView(value: $deck.volume, label: "VOL", color: accentColor)
                     .frame(width: faderWidth, height: faderHeight)
+
+                let tempoSlider = TempoSliderView(tempo: $deck.tempo, bpm: deck.detectedBPM, color: accentColor)
+                    .frame(width: tempoSliderWidth, height: faderHeight)
 
                 let knobs = Group {
                     if compact {
@@ -69,9 +73,11 @@ struct ChannelStripView: View {
 
                 if mirrored {
                     knobs
+                    tempoSlider
                     fader
                 } else {
                     fader
+                    tempoSlider
                     knobs
                 }
             }

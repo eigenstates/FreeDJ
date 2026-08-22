@@ -765,6 +765,7 @@
 				<string>92A1FC2BD16C6DF94F996BFD</string>
 				<string>2172C6E46CEA3494545E4F54</string>
 				<string>68C835B15B254C819B47F702</string>
+				<string>AE1234567890ABCDEF012345</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -812,6 +813,7 @@
 				<string>729C1C9BE5343C2818436E18</string>
 				<string>F54A714B6B7923FDF197E007</string>
 				<string>EB05A2D66CFFA10CE84D4A19</string>
+				<string>BE1234567890ABCDEF012345</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1482,6 +1484,7 @@
 				<string>35DF84A00D14435289B22349</string>
 				<string>77AC16A8AAD44404B11CEDD3</string>
 				<string>30C4F8A2E5FB419BAEC7A41B</string>
+				<string>CE1234567890ABCDEF012345</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1505,6 +1508,31 @@
 			<string>VerticalSliderView.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
+		</dict>
+		<key>AE1234567890ABCDEF012345</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>TempoSliderView.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>BE1234567890ABCDEF012345</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AE1234567890ABCDEF012345</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CE1234567890ABCDEF012345</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AE1234567890ABCDEF012345</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

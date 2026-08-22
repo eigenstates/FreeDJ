@@ -38,6 +38,9 @@ final class DeckController: ObservableObject {
         didSet { eqNode.bands[0].gain = eqLow }
     }
     @Published var detectedBPM: Double? = nil
+    @Published var tempo: Float = 0.0 {            // ±10 % offset; pitch-preserving time-stretch
+        didSet { timePitchNode.rate = max(0.5, min(2.0, 1.0 + tempo / 100.0)) }
+    }
     @Published var duration: Double = 0
     @Published var currentPosition: Double = 0   // updated externally by WaveformData timer
     @Published var isLoading: Bool = false
