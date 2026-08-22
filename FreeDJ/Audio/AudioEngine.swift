@@ -266,7 +266,6 @@ final class AudioEngine: ObservableObject {
     // MARK: - Private engine
     private let engine = AVAudioEngine()
     private let mainMixer: AVAudioMixerNode
-    private let cueMixer = AVAudioMixerNode()  // Receives cue-active deck; isolated from main mix
 
     /// Cue monitoring engine — drives a separate output (headphones).
     let cueOutput = CueOutputEngine()
@@ -382,16 +381,12 @@ final class AudioEngine: ObservableObject {
     private func buildGraph() {
         let format = engine.mainMixerNode.outputFormat(forBus: 0)
 
-        for node in deckA.nodes + deckB.nodes + [cueMixer] {
+        for node in deckA.nodes + deckB.nodes {
             engine.attach(node)
         }
 
         connectChain(deckA, format: format)
         connectChain(deckB, format: format)
-
-        // cueMixer is intentionally NOT connected to mainMixer — it is a
-        // silent sink that isolates cue-active decks from the main mix.
-        // The cue engine plays the track separately on the cue output.
 
         engine.mainMixerNode.outputVolume = masterVolume
     }
@@ -403,24 +398,18 @@ final class AudioEngine: ObservableObject {
         engine.connect(deck.mixerNode,     to: mainMixer,          format: format)
     }
 
-    /// Routes a deck's output to cueMixer (silent sink, out of main mix) when CUE
-    /// is active, and starts/stops the cue engine for headphone pre-listening.
+    /// Starts or stops headphone cue monitoring for a deck.
+    /// The deck always remains in the main mix — CUE is a parallel monitoring
+    /// path (pre-fader listen), not exclusive routing. This matches how Pioneer,
+    /// Serato, and Traktor implement CUE: the crossfader controls the main output,
+    /// the CUE button controls what the DJ hears in headphones.
     func updateCueRouting(for deck: DeckController) {
-        let outputFormat = engine.outputNode.outputFormat(forBus: 0)
-        engine.disconnectNodeOutput(deck.mixerNode)
         if deck.isCueActive {
-            engine.connect(deck.mixerNode, to: cueMixer,  format: outputFormat)
             cueOutput.startCue(for: deck)
         } else {
-            engine.connect(deck.mixerNode, to: mainMixer, format: outputFormat)
             cueOutput.stopCue(for: deck)
-            // When routed to the silent cueMixer the render thread stopped pulling
-            // from the playerNode, abandoning its scheduled audio. Seek back to the
-            // current position so the player reschedules and resumes on the main mix.
-            if deck.isPlaying && deck.duration > 0 {
-                deck.seekTo(fraction: deck.currentPosition / deck.duration)
-            }
         }
+        // No graph changes — no routing disruption, no skips in the main mix.
     }
 
     // MARK: - Engine start
