@@ -49,6 +49,8 @@ final class DeckController: ObservableObject {
 
     // MARK: - Internal
     private var audioFile: AVAudioFile?
+    /// The URL of the currently loaded audio file. Used by cue monitoring.
+    private(set) var loadedFileURL: URL?
     private var startSampleTime: AVAudioFramePosition = 0
     var pausedPosition: AVAudioFramePosition = 0
     var sampleRate: Double = 44100
@@ -159,12 +161,13 @@ final class DeckController: ObservableObject {
                 file.framePosition = 0
 
                 DispatchQueue.main.async {
-                    self.audioFile     = file
-                    self.sampleRate    = nativeFormat.sampleRate
-                    self.duration      = fileDuration
-                    self.detectedBPM   = bpm
-                    self.waveformPeaks = peaks
-                    self.isLoading     = false
+                    self.audioFile      = file
+                    self.loadedFileURL  = url
+                    self.sampleRate     = nativeFormat.sampleRate
+                    self.duration       = fileDuration
+                    self.detectedBPM    = bpm
+                    self.waveformPeaks  = peaks
+                    self.isLoading      = false
                 }
             } catch {
                 DispatchQueue.main.async {

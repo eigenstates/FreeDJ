@@ -153,7 +153,7 @@ struct SettingsView: View {
                         Label("Cue output active", systemImage: "headphones")
                             .font(.caption).foregroundStyle(.green)
                     } else {
-                        Text("Device selected — headphone routing will be active in a future update. The CUE button already silences the channel from the main mix.")
+                        Text("Select a device to enable headphone cue monitoring.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

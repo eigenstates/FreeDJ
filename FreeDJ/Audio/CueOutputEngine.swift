@@ -1,7 +1,9 @@
 import AVFoundation
 import Combine
+import AudioToolbox
 
 #if os(macOS)
+import AppKit   // NSSound
 import CoreAudio
 #endif
 
@@ -51,54 +53,107 @@ final class CueOutputEngine: ObservableObject {
     /// pause/play/seek are respected while CUE is active.
     func startCue(for deck: DeckController) {
         guard isAvailable else { return }
-        let player = deck.id == .a ? playerA : playerB
-
-        // Observe transport state — stop/restart cue player as deck plays/pauses
+        #if os(macOS)
+        startCueMac(for: deck)
+        // Observe transport: stop/restart cue sound when deck plays/pauses
         let cancellable = deck.$isPlaying
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak deck] playing in
                 guard let self, let deck else { return }
-                if playing {
-                    deck.scheduleCuePlayback(on: player)
-                } else {
-                    player.stop()
-                }
+                if playing { self.startCueMac(for: deck) }
+                else       { self.stopCueMac(for: deck) }
             }
         if deck.id == .a { cueACancellable = cancellable }
         else              { cueBCancellable = cancellable }
-
-        // Kick off immediately if deck is already playing
+        #else
+        let player = deck.id == .a ? playerA : playerB
+        let cancellable = deck.$isPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak deck] playing in
+                guard let self, let deck else { return }
+                if playing { deck.scheduleCuePlayback(on: player) }
+                else       { player.stop() }
+            }
+        if deck.id == .a { cueACancellable = cancellable }
+        else              { cueBCancellable = cancellable }
         if deck.isPlaying { deck.scheduleCuePlayback(on: player) }
+        #endif
     }
 
     /// Stop cue monitoring for a deck.
     func stopCue(for deck: DeckController) {
         if deck.id == .a { cueACancellable = nil }
         else              { cueBCancellable = nil }
+        #if os(macOS)
+        stopCueMac(for: deck)
+        #else
         (deck.id == .a ? playerA : playerB).stop()
+        #endif
     }
 
-    // MARK: - macOS device selection
+    // MARK: - macOS device selection (NSSound-based)
+    //
+    // AVAudioEngine cannot be directed to a non-default CoreAudio device via
+    // public API in macOS 26 (AUAudioUnit.audioUnit was removed). NSSound is
+    // used instead: it supports all common DJ audio formats and has a
+    // deviceIdentifier property for choosing the output device.
 
 #if os(macOS)
-    private static let defaultsKey = "FreeDJ.cueOutputDeviceID"
+    private static let defaultsKey    = "FreeDJ.cueOutputDeviceID"
+    private static let deviceUIDKey   = "FreeDJ.cueOutputDeviceUID"
 
-    /// Saves the selected cue device. Actual routing to that device requires a
-    /// CoreAudio bridge (AVAudioNode.audioUnit is NS_SWIFT_UNAVAILABLE); routing
-    /// will be wired up in a future update.
+    private var cueSoundA: NSSound?
+    private var cueSoundB: NSSound?
+    private var cueDeviceUID: String?   // NSSound deviceIdentifier (UID string)
+
+    // Override startCue to use NSSound on macOS
+    func startCueMac(for deck: DeckController) {
+        guard isAvailable, let url = deck.loadedFileURL else { return }
+        let sound = NSSound(contentsOf: url, byReference: true)
+        sound?.playbackDeviceIdentifier = cueDeviceUID
+        sound?.currentTime = deck.currentPosition
+        sound?.play()
+        if deck.id == .a { cueSoundA = sound } else { cueSoundB = sound }
+    }
+
+    func stopCueMac(for deck: DeckController) {
+        if deck.id == .a { cueSoundA?.stop(); cueSoundA = nil }
+        else              { cueSoundB?.stop(); cueSoundB = nil }
+    }
+
     func setOutputDevice(_ deviceID: AudioDeviceID) {
         if deviceID == 0 {
+            isAvailable = false
+            cueDeviceUID = nil
             UserDefaults.standard.removeObject(forKey: Self.defaultsKey)
-        } else {
-            UserDefaults.standard.set(Int(deviceID), forKey: Self.defaultsKey)
+            UserDefaults.standard.removeObject(forKey: Self.deviceUIDKey)
+            return
         }
-        // TODO: Route cueEngine.outputNode to deviceID via CoreAudio when
-        // kAudioOutputUnitProperty_CurrentDevice bridge is available in Swift.
+
+        // Resolve the device UID (a stable string identifier for NSSound)
+        var cfUID: CFString? = nil
+        var size = UInt32(MemoryLayout<CFString>.size)
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceUID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        let err = AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &cfUID)
+        guard err == noErr, let uid = cfUID as String? else {
+            print("CueOutputEngine: could not read device UID for device \(deviceID)")
+            return
+        }
+
+        cueDeviceUID = uid
+        isAvailable  = true
+        UserDefaults.standard.set(Int(deviceID), forKey: Self.defaultsKey)
+        UserDefaults.standard.set(uid,           forKey: Self.deviceUIDKey)
     }
 
     func restoreSavedDevice() {
-        // Preference is persisted; actual routing will be applied when the
-        // CoreAudio bridge is available.
+        let saved = AudioDeviceID(UserDefaults.standard.integer(forKey: Self.defaultsKey))
+        guard saved != 0,
+              AudioDeviceManager.shared.devices.contains(where: { $0.id == saved }) else { return }
+        setOutputDevice(saved)
     }
 
     var savedDeviceID: AudioDeviceID {
