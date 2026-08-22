@@ -116,6 +116,7 @@ final class CueOutputEngine: ObservableObject {
         // Always stop the existing sound first — NSSound retains itself during
         // playback, so an unreferenced playing sound will continue indefinitely.
         if deck.id == .a { cueSoundA?.stop() } else { cueSoundB?.stop() }
+        guard deck.isPlaying else { return }   // don't start cue if deck is paused/stopped
         let sound = NSSound(contentsOf: url, byReference: true)
         sound?.playbackDeviceIdentifier = cueDeviceUID
         sound?.currentTime = deck.currentPosition
