@@ -1,5 +1,8 @@
 import AVFoundation
 import Combine
+import os.log
+
+private let log = Logger(subsystem: "com.eigenstates.FreeDJ", category: "DeckController")
 
 enum DeckID { case a, b }
 
@@ -109,6 +112,7 @@ final class DeckController: ObservableObject {
                                                        sampleRate: nativeFormat.sampleRate,
                                                        channels: nativeFormat.channelCount,
                                                        interleaved: false) else {
+                    log.error("[\(url.lastPathComponent)] AVAudioFormat creation failed – sr=\(nativeFormat.sampleRate) ch=\(nativeFormat.channelCount)")
                     DispatchQueue.main.async { self.isLoading = false }
                     return
                 }
@@ -155,11 +159,14 @@ final class DeckController: ObservableObject {
                         }
                         globalFrame += framesInChunk
                     }
+                } else {
+                    log.error("[\(url.lastPathComponent)] AVAudioPCMBuffer creation failed – format=\(floatFormat) capacity=\(chunkSize)")
                 }
 
                 // Rewind so scheduleSegment/seekTo work from the start
                 file.framePosition = 0
 
+                log.info("[\(url.lastPathComponent)] loaded – \(String(format: "%.1f", fileDuration))s sr=\(nativeFormat.sampleRate) bpm=\(bpm.map { String(format: "%.0f", $0) } ?? "nil") peakMax=\(peaks.max() ?? 0)")
                 DispatchQueue.main.async {
                     self.audioFile      = file
                     self.loadedFileURL  = url
@@ -170,6 +177,7 @@ final class DeckController: ObservableObject {
                     self.isLoading      = false
                 }
             } catch {
+                log.error("[\(url.lastPathComponent)] load failed: \(error.localizedDescription)")
                 DispatchQueue.main.async {
                     self.fileName  = "No file loaded"
                     self.isLoading = false
