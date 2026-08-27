@@ -99,6 +99,7 @@ struct TempoSliderView: View {
                 )
             }
 
+            Color.clear.frame(height: 9)
         }
     }
 
