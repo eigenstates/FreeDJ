@@ -96,7 +96,9 @@ struct TempoSliderView: View {
                             tempo = snap(raw)
                         }
                 )
-                .onTapGesture(count: 2) { tempo = 0 }
+                .simultaneousGesture(
+                    TapGesture(count: 2).onEnded { tempo = 0 }
+                )
             }
 
             Text("TEMPO")
