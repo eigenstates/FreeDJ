@@ -17,7 +17,7 @@ struct TempoSliderView: View {
     @GestureState private var dragY: CGFloat? = nil
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             // Numeric readout — double-click to reset
             Text(tempoLabel)
                 .font(.system(size: 8, weight: .medium, design: .monospaced))
@@ -99,6 +99,10 @@ struct TempoSliderView: View {
                 )
             }
 
+            Text("TEMPO")
+                .font(.system(size: 7, weight: .medium))
+                .foregroundStyle(.gray)
+                .frame(height: 9)
         }
     }
 
