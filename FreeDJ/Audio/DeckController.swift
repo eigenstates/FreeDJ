@@ -137,16 +137,25 @@ final class DeckController: ObservableObject {
 
                 // --- Waveform peaks: stream in ~64K-frame chunks, discard after scanning ---
                 let peakCount = 2000
-                let framesPerBucket = max(1, Int(totalFrames) / peakCount)
+                // Use duration-derived frame count as the authoritative maximum.
+                // AVAudioFile.length can over-estimate for MP3s without a XING/LAME header,
+                // causing file.read() to block waiting for frames that don't exist.
+                let safeMaxFrames = Int(ceil(fileDuration * nativeFormat.sampleRate))
+                let framesPerBucket = max(1, safeMaxFrames / peakCount)
                 var peaks = [Float](repeating: 0, count: peakCount)
                 let chunkSize = AVAudioFrameCount(65536)
 
                 if let chunk = AVAudioPCMBuffer(pcmFormat: floatFormat, frameCapacity: chunkSize) {
                     file.framePosition = 0
                     var globalFrame = 0
-                    while globalFrame < Int(totalFrames) {
+                    while globalFrame < safeMaxFrames {
+                        // Never request more frames than should remain — prevents blocking
+                        // when file.length > actual decodable frames (common for MP3s with
+                        // estimated rather than exact duration).
+                        let remaining = safeMaxFrames - globalFrame
+                        let toRead = min(chunkSize, AVAudioFrameCount(remaining))
                         chunk.frameLength = 0
-                        try file.read(into: chunk, frameCount: chunkSize)
+                        try file.read(into: chunk, frameCount: toRead)
                         guard chunk.frameLength > 0 else { break }
                         guard let channelData = chunk.floatChannelData else { break }
                         let channels = Int(chunk.format.channelCount)
