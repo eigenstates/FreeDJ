@@ -37,6 +37,8 @@
 				<string>iphoneos</string>
 				<key>SUPPORTS_MAC_CATALYST</key>
 				<string>NO</string>
+				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
+				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
 				<key>TARGETED_DEVICE_FAMILY</key>
 				<string>1,2</string>
 			</dict>
@@ -111,6 +113,8 @@
 				<string>macosx</string>
 				<key>SUPPORTS_MAC_CATALYST</key>
 				<string>NO</string>
+				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
+				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
 			</dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -322,6 +326,7 @@
 				<string>D2187ECD61B7B405FEAB6153</string>
 				<string>5AEA3322D27A3E7874D53E38</string>
 				<string>78B26F66D50245BD1A127115</string>
+				<string>BRIDGH001FILEREF000000001</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -416,6 +421,8 @@
 				<string>macosx</string>
 				<key>SUPPORTS_MAC_CATALYST</key>
 				<string>NO</string>
+				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
+				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
 			</dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -814,6 +821,9 @@
 				<string>F54A714B6B7923FDF197E007</string>
 				<string>EB05A2D66CFFA10CE84D4A19</string>
 				<string>BE1234567890ABCDEF012345</string>
+				<string>CUE003BUILDF00000000003</string>
+				<string>CUE005BUILDF00000000005</string>
+				<string>AUHLP003BUILDF000000003</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1135,6 +1145,8 @@
 				<string>iphoneos</string>
 				<key>SUPPORTS_MAC_CATALYST</key>
 				<string>NO</string>
+				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
+				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
 				<key>TARGETED_DEVICE_FAMILY</key>
 				<string>1,2</string>
 			</dict>
@@ -1168,11 +1180,26 @@
 				<string>66689940EEA32FAA3B596FDB</string>
 				<string>0B05C21F3F8245D3A1CA2E9F</string>
 				<string>9DB033EBC054482A80C94A11</string>
+				<string>CUE001FILEREF00000000001</string>
+				<string>CUE002FILEREF00000000002</string>
+				<string>AUHLP001FILEREF000000001</string>
+				<string>AUHLP002FILEREF000000002</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
 			<key>path</key>
 			<string>Audio</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>AE1234567890ABCDEF012345</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>TempoSliderView.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
@@ -1214,6 +1241,42 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>AUHLP001FILEREF000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.c.h</string>
+			<key>path</key>
+			<string>AudioUnitHelper.h</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>AUHLP002FILEREF000000002</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.c.objc</string>
+			<key>path</key>
+			<string>AudioUnitHelper.m</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>AUHLP003BUILDF000000003</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AUHLP002FILEREF000000002</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>AUHLP004BUILDF000000004</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AUHLP002FILEREF000000002</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>B082F5454CB4A132D095362D</key>
 		<dict>
 			<key>buildActionMask</key>
@@ -1251,6 +1314,13 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>BE1234567890ABCDEF012345</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AE1234567890ABCDEF012345</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>BF2B1E2461B813C997EBC021</key>
 		<dict>
 			<key>includeInIndex</key>
@@ -1264,10 +1334,78 @@
 			<key>sourceTree</key>
 			<string>BUILT_PRODUCTS_DIR</string>
 		</dict>
+		<key>BRIDGH001FILEREF000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.c.h</string>
+			<key>path</key>
+			<string>FreeDJ-Bridging-Header.h</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>C328EDFF00A24A6E9B50E676</key>
 		<dict>
 			<key>fileRef</key>
 			<string>381D6C0D798F241E64CADFD1</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CE1234567890ABCDEF012345</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AE1234567890ABCDEF012345</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE001FILEREF00000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>CueOutputEngine.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>CUE002FILEREF00000000002</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>AudioDeviceManager.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>CUE003BUILDF00000000003</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE001FILEREF00000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE004BUILDF00000000004</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE001FILEREF00000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE005BUILDF00000000005</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE002FILEREF00000000002</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CUE006BUILDF00000000006</key>
+		<dict>
+			<key>fileRef</key>
+			<string>CUE002FILEREF00000000002</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -1485,6 +1623,9 @@
 				<string>77AC16A8AAD44404B11CEDD3</string>
 				<string>30C4F8A2E5FB419BAEC7A41B</string>
 				<string>CE1234567890ABCDEF012345</string>
+				<string>CUE004BUILDF00000000004</string>
+				<string>CUE006BUILDF00000000006</string>
+				<string>AUHLP004BUILDF000000004</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1508,31 +1649,6 @@
 			<string>VerticalSliderView.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AE1234567890ABCDEF012345</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>TempoSliderView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>BE1234567890ABCDEF012345</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AE1234567890ABCDEF012345</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CE1234567890ABCDEF012345</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AE1234567890ABCDEF012345</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

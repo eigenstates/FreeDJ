@@ -1,5 +1,8 @@
 import AVFoundation
 import Combine
+import os.log
+
+private let log = Logger(subsystem: "com.eigenstates.FreeDJ", category: "DeckController")
 
 enum DeckID { case a, b }
 
@@ -49,6 +52,8 @@ final class DeckController: ObservableObject {
 
     // MARK: - Internal
     private var audioFile: AVAudioFile?
+    /// The URL of the currently loaded audio file. Used by cue monitoring.
+    private(set) var loadedFileURL: URL?
     private var startSampleTime: AVAudioFramePosition = 0
     var pausedPosition: AVAudioFramePosition = 0
     var sampleRate: Double = 44100
@@ -107,6 +112,7 @@ final class DeckController: ObservableObject {
                                                        sampleRate: nativeFormat.sampleRate,
                                                        channels: nativeFormat.channelCount,
                                                        interleaved: false) else {
+                    log.error("[\(url.lastPathComponent)] AVAudioFormat creation failed – sr=\(nativeFormat.sampleRate) ch=\(nativeFormat.channelCount)")
                     DispatchQueue.main.async { self.isLoading = false }
                     return
                 }
@@ -129,44 +135,91 @@ final class DeckController: ObservableObject {
                     }
                 }
 
-                // --- Waveform peaks: stream in ~64K-frame chunks, discard after scanning ---
+                // --- Waveform peaks via AVAssetReader ---
+                // Two-stage bucketing: accumulate into fixed-size raw buckets while reading,
+                // then downsample to peakCount after. This decouples bucket assignment from
+                // file.length (which over/under-estimates for compressed "estimated duration"
+                // files), so the waveform always represents 100% of the decoded audio.
                 let peakCount = 2000
-                let framesPerBucket = max(1, Int(totalFrames) / peakCount)
                 var peaks = [Float](repeating: 0, count: peakCount)
-                let chunkSize = AVAudioFrameCount(65536)
 
-                if let chunk = AVAudioPCMBuffer(pcmFormat: floatFormat, frameCapacity: chunkSize) {
-                    file.framePosition = 0
-                    var globalFrame = 0
-                    while globalFrame < Int(totalFrames) {
-                        chunk.frameLength = 0
-                        try file.read(into: chunk, frameCount: chunkSize)
-                        guard chunk.frameLength > 0 else { break }
-                        guard let channelData = chunk.floatChannelData else { break }
-                        let channels = Int(chunk.format.channelCount)
-                        let framesInChunk = Int(chunk.frameLength)
-                        for f in 0..<framesInChunk {
-                            let bucket = min((globalFrame + f) / framesPerBucket, peakCount - 1)
-                            for ch in 0..<channels {
-                                peaks[bucket] = max(peaks[bucket], abs(channelData[ch][f]))
+                let waveformAsset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+                if let audioTrack = waveformAsset.tracks(withMediaType: .audio).first,
+                   let assetReader = try? AVAssetReader(asset: waveformAsset) {
+                    let readerSettings: [String: Any] = [
+                        AVFormatIDKey: kAudioFormatLinearPCM,
+                        AVSampleRateKey: nativeFormat.sampleRate,
+                        AVNumberOfChannelsKey: 1,
+                        AVLinearPCMBitDepthKey: 32,
+                        AVLinearPCMIsFloatKey: true,
+                        AVLinearPCMIsBigEndianKey: false,
+                        AVLinearPCMIsNonInterleaved: false
+                    ]
+                    let trackOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: readerSettings)
+                    trackOutput.alwaysCopiesSampleData = false
+                    assetReader.add(trackOutput)
+                    if assetReader.startReading() {
+                        let rawBucketSize = 512
+                        var rawPeaks = [Float]()
+                        rawPeaks.reserveCapacity(40000)
+                        var globalFrame = 0
+                        while let sampleBuf = trackOutput.copyNextSampleBuffer() {
+                            guard let blockBuf = CMSampleBufferGetDataBuffer(sampleBuf) else { continue }
+                            let frameCount = CMSampleBufferGetNumSamples(sampleBuf)
+                            var rawPtr: UnsafeMutablePointer<CChar>? = nil
+                            var totalLen = 0
+                            guard CMBlockBufferGetDataPointer(blockBuf, atOffset: 0, lengthAtOffsetOut: nil,
+                                                              totalLengthOut: &totalLen, dataPointerOut: &rawPtr) == noErr,
+                                  let ptr = rawPtr else { continue }
+                            let floatCount = totalLen / MemoryLayout<Float>.size
+                            let floatPtr = UnsafeRawPointer(ptr).bindMemory(to: Float.self, capacity: floatCount)
+                            for f in 0..<min(frameCount, floatCount) {
+                                let rawBucket = (globalFrame + f) / rawBucketSize
+                                while rawBucket >= rawPeaks.count { rawPeaks.append(0) }
+                                rawPeaks[rawBucket] = max(rawPeaks[rawBucket], abs(floatPtr[f]))
+                            }
+                            globalFrame += frameCount
+                        }
+                        if assetReader.status == .failed {
+                            log.error("[\(url.lastPathComponent)] AVAssetReader error: \(assetReader.error?.localizedDescription ?? "unknown")")
+                        }
+                        // Downsample rawPeaks → final 2000-bucket peaks
+                        let rawCount = rawPeaks.count
+                        if rawCount >= peakCount {
+                            for i in 0..<peakCount {
+                                let start = i * rawCount / peakCount
+                                let end = (i + 1) * rawCount / peakCount
+                                for j in start..<end {
+                                    peaks[i] = max(peaks[i], rawPeaks[j])
+                                }
+                            }
+                        } else if rawCount > 0 {
+                            for j in 0..<rawCount {
+                                peaks[j * peakCount / rawCount] = max(peaks[j * peakCount / rawCount], rawPeaks[j])
                             }
                         }
-                        globalFrame += framesInChunk
+                    } else {
+                        log.error("[\(url.lastPathComponent)] AVAssetReader failed to start: \(assetReader.error?.localizedDescription ?? "unknown")")
                     }
+                } else {
+                    log.error("[\(url.lastPathComponent)] AVAssetReader init failed — no audio track or reader unavailable")
                 }
 
                 // Rewind so scheduleSegment/seekTo work from the start
                 file.framePosition = 0
 
+                log.info("[\(url.lastPathComponent)] loaded – \(String(format: "%.1f", fileDuration))s sr=\(nativeFormat.sampleRate) bpm=\(bpm.map { String(format: "%.0f", $0) } ?? "nil") peakMax=\(peaks.max() ?? 0)")
                 DispatchQueue.main.async {
-                    self.audioFile     = file
-                    self.sampleRate    = nativeFormat.sampleRate
-                    self.duration      = fileDuration
-                    self.detectedBPM   = bpm
-                    self.waveformPeaks = peaks
-                    self.isLoading     = false
+                    self.audioFile      = file
+                    self.loadedFileURL  = url
+                    self.sampleRate     = nativeFormat.sampleRate
+                    self.duration       = fileDuration
+                    self.detectedBPM    = bpm
+                    self.waveformPeaks  = peaks
+                    self.isLoading      = false
                 }
             } catch {
+                log.error("[\(url.lastPathComponent)] load failed: \(error.localizedDescription)")
                 DispatchQueue.main.async {
                     self.fileName  = "No file loaded"
                     self.isLoading = false
@@ -232,6 +285,19 @@ final class DeckController: ObservableObject {
 
     func rewindToBeginning() {
         seekTo(fraction: 0.0)
+    }
+
+    /// Schedules the current track position on an external player node (cue engine).
+    /// The player must already be attached to a separate AVAudioEngine.
+    func scheduleCuePlayback(on playerNode: AVAudioPlayerNode) {
+        guard let file = audioFile else { return }
+        let startFrame = AVAudioFramePosition(max(0, currentPosition * sampleRate))
+        let frameCount = AVAudioFrameCount(max(0, Int64(file.length) - startFrame))
+        guard frameCount > 0 else { return }
+        playerNode.stop()
+        playerNode.scheduleSegment(file, startingFrame: startFrame,
+                                   frameCount: frameCount, at: nil)
+        playerNode.play()
     }
 }
 
