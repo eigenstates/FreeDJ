@@ -435,12 +435,10 @@ final class AudioEngine: ObservableObject {
             try engine.start()
 
             // On macOS, mainMixerNode is NOT automatically connected to outputNode
-            // (unlike iOS), so we must do it explicitly after start() using the
-            // correct hardware format.
-            #if os(macOS)
-            let outputFormat = engine.outputNode.outputFormat(forBus: 0)
-            engine.connect(engine.mainMixerNode, to: engine.outputNode, format: outputFormat)
-            #endif
+            // Accessing engine.mainMixerNode in buildGraph() already triggers
+            // the automatic mainMixerNode→outputNode connection on all platforms.
+            // Manually re-connecting here causes an AVAudioEngine exception on
+            // Bluetooth/non-default devices, so we no longer do it explicitly.
 
             setupMetering()
 
