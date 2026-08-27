@@ -135,35 +135,56 @@ final class DeckController: ObservableObject {
                     }
                 }
 
-                // --- Waveform peaks: stream in ~64K-frame chunks, discard after scanning ---
+                // --- Waveform peaks via AVAssetReader ---
+                // AVAudioFile.read() uses ExtAudioFileRead() internally, which can block
+                // indefinitely on compressed formats (MP3/AAC) when file.length over-estimates
+                // the actual frame count. AVAssetReader has proper EOF semantics: copyNextSampleBuffer()
+                // returns nil when the stream ends, regardless of what the header says.
                 let peakCount = 2000
                 let framesPerBucket = max(1, Int(totalFrames) / peakCount)
                 var peaks = [Float](repeating: 0, count: peakCount)
-                let chunkSize = AVAudioFrameCount(65536)
 
-                if let chunk = AVAudioPCMBuffer(pcmFormat: floatFormat, frameCapacity: chunkSize) {
-                    file.framePosition = 0
-                    var globalFrame = 0
-                    // Use read(into:) without a frameCount — this reads up to capacity and
-                    // returns cleanly at true EOF (frameLength == 0) for all formats including
-                    // MP3s whose file.length over-estimates the actual frame count.
-                    while true {
-                        chunk.frameLength = 0
-                        try file.read(into: chunk)
-                        guard chunk.frameLength > 0 else { break }
-                        guard let channelData = chunk.floatChannelData else { break }
-                        let channels = Int(chunk.format.channelCount)
-                        let framesInChunk = Int(chunk.frameLength)
-                        for f in 0..<framesInChunk {
-                            let bucket = min((globalFrame + f) / framesPerBucket, peakCount - 1)
-                            for ch in 0..<channels {
-                                peaks[bucket] = max(peaks[bucket], abs(channelData[ch][f]))
+                let waveformAsset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+                if let audioTrack = waveformAsset.tracks(withMediaType: .audio).first,
+                   let assetReader = try? AVAssetReader(asset: waveformAsset) {
+                    let readerSettings: [String: Any] = [
+                        AVFormatIDKey: kAudioFormatLinearPCM,
+                        AVSampleRateKey: nativeFormat.sampleRate,
+                        AVNumberOfChannelsKey: 1,
+                        AVLinearPCMBitDepthKey: 32,
+                        AVLinearPCMIsFloatKey: true,
+                        AVLinearPCMIsBigEndianKey: false,
+                        AVLinearPCMIsNonInterleaved: false
+                    ]
+                    let trackOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: readerSettings)
+                    trackOutput.alwaysCopiesSampleData = false
+                    assetReader.add(trackOutput)
+                    if assetReader.startReading() {
+                        var globalFrame = 0
+                        while let sampleBuf = trackOutput.copyNextSampleBuffer() {
+                            guard let blockBuf = CMSampleBufferGetDataBuffer(sampleBuf) else { continue }
+                            let frameCount = CMSampleBufferGetNumSamples(sampleBuf)
+                            var rawPtr: UnsafeMutablePointer<CChar>? = nil
+                            var totalLen = 0
+                            guard CMBlockBufferGetDataPointer(blockBuf, atOffset: 0, lengthAtOffsetOut: nil,
+                                                              totalLengthOut: &totalLen, dataPointerOut: &rawPtr) == noErr,
+                                  let ptr = rawPtr else { continue }
+                            let floatCount = totalLen / MemoryLayout<Float>.size
+                            let floatPtr = UnsafeRawPointer(ptr).bindMemory(to: Float.self, capacity: floatCount)
+                            for f in 0..<min(frameCount, floatCount) {
+                                let bucket = min((globalFrame + f) / framesPerBucket, peakCount - 1)
+                                peaks[bucket] = max(peaks[bucket], abs(floatPtr[f]))
                             }
+                            globalFrame += frameCount
                         }
-                        globalFrame += framesInChunk
+                        if assetReader.status == .failed {
+                            log.error("[\(url.lastPathComponent)] AVAssetReader error: \(assetReader.error?.localizedDescription ?? "unknown")")
+                        }
+                    } else {
+                        log.error("[\(url.lastPathComponent)] AVAssetReader failed to start: \(assetReader.error?.localizedDescription ?? "unknown")")
                     }
                 } else {
-                    log.error("[\(url.lastPathComponent)] AVAudioPCMBuffer creation failed – format=\(floatFormat) capacity=\(chunkSize)")
+                    log.error("[\(url.lastPathComponent)] AVAssetReader init failed — no audio track or reader unavailable")
                 }
 
                 // Rewind so scheduleSegment/seekTo work from the start
