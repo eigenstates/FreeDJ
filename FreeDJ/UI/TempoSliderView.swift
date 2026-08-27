@@ -18,11 +18,12 @@ struct TempoSliderView: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            // Numeric readout
+            // Numeric readout — double-click to reset
             Text(tempoLabel)
                 .font(.system(size: 8, weight: .medium, design: .monospaced))
                 .foregroundStyle(tempo == 0 ? .gray : (tempo > 0 ? color : .orange))
                 .frame(height: 10)
+                .onTapGesture(count: 2) { tempo = 0 }
 
             GeometryReader { geo in
                 let h    = geo.size.height
@@ -95,9 +96,6 @@ struct TempoSliderView: View {
                             let raw = rawTempo(fromY: max(0, min(drag.location.y, h)), halfH: halfH)
                             tempo = snap(raw)
                         }
-                )
-                .simultaneousGesture(
-                    TapGesture(count: 2).onEnded { tempo = 0 }
                 )
             }
 
