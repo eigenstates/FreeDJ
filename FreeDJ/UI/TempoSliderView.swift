@@ -99,10 +99,6 @@ struct TempoSliderView: View {
                 )
             }
 
-            Text("TEMPO")
-                .font(.system(size: 7, weight: .medium))
-                .foregroundStyle(.gray)
-                .frame(height: 9)
         }
     }
 
