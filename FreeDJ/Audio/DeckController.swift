@@ -137,25 +137,19 @@ final class DeckController: ObservableObject {
 
                 // --- Waveform peaks: stream in ~64K-frame chunks, discard after scanning ---
                 let peakCount = 2000
-                // Use duration-derived frame count as the authoritative maximum.
-                // AVAudioFile.length can over-estimate for MP3s without a XING/LAME header,
-                // causing file.read() to block waiting for frames that don't exist.
-                let safeMaxFrames = Int(ceil(fileDuration * nativeFormat.sampleRate))
-                let framesPerBucket = max(1, safeMaxFrames / peakCount)
+                let framesPerBucket = max(1, Int(totalFrames) / peakCount)
                 var peaks = [Float](repeating: 0, count: peakCount)
                 let chunkSize = AVAudioFrameCount(65536)
 
                 if let chunk = AVAudioPCMBuffer(pcmFormat: floatFormat, frameCapacity: chunkSize) {
                     file.framePosition = 0
                     var globalFrame = 0
-                    while globalFrame < safeMaxFrames {
-                        // Never request more frames than should remain — prevents blocking
-                        // when file.length > actual decodable frames (common for MP3s with
-                        // estimated rather than exact duration).
-                        let remaining = safeMaxFrames - globalFrame
-                        let toRead = min(chunkSize, AVAudioFrameCount(remaining))
+                    // Use read(into:) without a frameCount — this reads up to capacity and
+                    // returns cleanly at true EOF (frameLength == 0) for all formats including
+                    // MP3s whose file.length over-estimates the actual frame count.
+                    while true {
                         chunk.frameLength = 0
-                        try file.read(into: chunk, frameCount: toRead)
+                        try file.read(into: chunk)
                         guard chunk.frameLength > 0 else { break }
                         guard let channelData = chunk.floatChannelData else { break }
                         let channels = Int(chunk.format.channelCount)
