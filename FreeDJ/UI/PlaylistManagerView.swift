@@ -4,8 +4,9 @@ import SwiftUI
 struct PlaylistManagerView: View {
     @ObservedObject var manager: PlaylistManager
     var library: [IndexedAudioFile]
-    var onSelect: ((Playlist) -> Void)? = nil   // called when autoplay is started
+    var onSelect: ((Playlist) -> Void)? = nil
 
+    @Environment(\.dismiss) private var dismiss
     @State private var showCreate = false
     @State private var editingPlaylist: Playlist? = nil
     @State private var showDeleteConfirm: Playlist? = nil
@@ -23,6 +24,11 @@ struct PlaylistManagerView: View {
                     Label("New", systemImage: "plus")
                         .font(.caption)
                 }
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.gray)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
