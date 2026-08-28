@@ -18,7 +18,10 @@ final class PlaylistAutoplayController: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var crossfadeTimerCancellable: AnyCancellable?
     private var crossfadeTriggered = false
+    private var preloadTriggered = false      // set at 30s-before to start loading next track early
     private var currentDeckIsA = true
+
+    private let preloadLeadTime: Double = 30  // seconds before end to begin loading next track
 
     // MARK: - Settings (live-read from UserDefaults)
 
@@ -47,6 +50,7 @@ final class PlaylistAutoplayController: ObservableObject {
         currentIndex = 0
         currentDeckIsA = true
         crossfadeTriggered = false
+        preloadTriggered = false
         isActive = true
 
         // Snap crossfader to Deck A side
@@ -73,6 +77,7 @@ final class PlaylistAutoplayController: ObservableObject {
         crossfadeTimerCancellable = nil
         cancellables.removeAll()
         crossfadeTriggered = false
+        preloadTriggered = false
     }
 
     // MARK: - Monitoring
@@ -90,14 +95,36 @@ final class PlaylistAutoplayController: ObservableObject {
     }
 
     private func checkThreshold(position: Double, deck: DeckController) {
-        guard isActive, !crossfadeTriggered, deck.duration > 0 else { return }
-        guard position >= deck.duration - crossfadeStartBefore else { return }
-        crossfadeTriggered = true
-        handleThreshold()
+        guard isActive, deck.duration > 0 else { return }
+        let remaining = deck.duration - position
+
+        // Stage 1: 30s before end — silently pre-load next track if user is hands-off
+        if !preloadTriggered, remaining <= preloadLeadTime {
+            preloadTriggered = true
+            preloadNextTrack()
+        }
+
+        // Stage 2: crossfade threshold — begin the actual crossfade
+        if !crossfadeTriggered, remaining <= crossfadeStartBefore {
+            crossfadeTriggered = true
+            handleThreshold()
+        }
     }
 
     // MARK: - Crossfade logic
 
+    /// Stage 1: silently load the next track on the standby deck 30 s before the end.
+    private func preloadNextTrack() {
+        guard let engine = audioEngine, let playlist = playlist else { return }
+        let nextIndex = currentIndex + 1
+        guard nextIndex < playlist.tracks.count else { return }
+
+        let standbyDeck = currentDeckIsA ? engine.deckB : engine.deckA
+        let nextURL = URL(fileURLWithPath: playlist.tracks[nextIndex])
+        standbyDeck.load(url: nextURL, knownBPM: nil)
+    }
+
+    /// Stage 2: at crossfade threshold, wait for the standby deck to finish loading then crossfade.
     private func handleThreshold() {
         guard let engine = audioEngine, let playlist = playlist else { return }
         let nextIndex = currentIndex + 1
@@ -117,10 +144,14 @@ final class PlaylistAutoplayController: ObservableObject {
             return
         }
 
-        // Pre-load next track on standby deck (silent until crossfade starts)
         let standbyDeck = currentDeckIsA ? engine.deckB : engine.deckA
-        let nextURL = URL(fileURLWithPath: playlist.tracks[nextIndex])
-        standbyDeck.load(url: nextURL, knownBPM: nil)
+
+        // If preload hasn't started yet (crossfadeStartBefore > 30s or very short track), load now
+        if !preloadTriggered {
+            preloadTriggered = true
+            let nextURL = URL(fileURLWithPath: playlist.tracks[nextIndex])
+            standbyDeck.load(url: nextURL, knownBPM: nil)
+        }
 
         standbyDeck.$isLoading
             .filter { !$0 }
@@ -201,6 +232,7 @@ final class PlaylistAutoplayController: ObservableObject {
         currentIndex = nextIndex
         currentDeckIsA = !currentDeckIsA
         crossfadeTriggered = false
+        preloadTriggered = false
 
         // Clear old subscriptions, start monitoring the new active deck
         cancellables.removeAll()
