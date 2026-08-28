@@ -89,9 +89,6 @@ struct SettingsView: View {
     @State private var showMIDILearning = false
     @State private var showMIDIMappings = false
     @State private var midiLearning: MIDILearningMode?
-    @AppStorage("FreeDJ.crossfadeStartBefore")  private var crossfadeStart: Double = 10
-    @AppStorage("FreeDJ.crossfadeDuration")      private var crossfadeDuration: Double = 5
-    @AppStorage("FreeDJ.maxRandomPlaylistSize")  private var maxRandomSize: Int = 20
 #if os(iOS)
     @State private var showFolderPicker = false
 #endif
@@ -161,40 +158,6 @@ struct SettingsView: View {
                     }
                 }
 #endif
-
-                Section("Autoplay & Crossfade") {
-                    HStack {
-                        Text("Crossfade start")
-                        Spacer()
-                        Stepper(
-                            "\(Int(crossfadeStart)) s",
-                            value: $crossfadeStart,
-                            in: 2...30, step: 1
-                        )
-                        .fixedSize()
-                    }
-                    HStack {
-                        Text("Crossfade duration")
-                        Spacer()
-                        Stepper(
-                            "\(Int(crossfadeDuration)) s",
-                            value: $crossfadeDuration,
-                            in: 1...20, step: 1
-                        )
-                        .fixedSize()
-                    }
-                    HStack {
-                        Text("Max random playlist size")
-                        Spacer()
-                        Stepper(
-                            "\(maxRandomSize)",
-                            value: $maxRandomSize,
-                            in: 1...500, step: 1
-                        )
-                        .fixedSize()
-                    }
-                }
-
 #if os(iOS)
                 Section("Music Library") {
                     HStack {
