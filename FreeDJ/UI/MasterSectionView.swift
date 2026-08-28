@@ -6,18 +6,25 @@ struct MasterSectionView: View {
     @ObservedObject var audioEngine: AudioEngine
     @ObservedObject var deckA: DeckController
     @ObservedObject var deckB: DeckController
+    @ObservedObject var autoplay: PlaylistAutoplayController
     var compact: Bool = false
+    var onAutoplayTap: (() -> Void)? = nil
 
-    init(audioEngine: AudioEngine, compact: Bool = false) {
+    init(audioEngine: AudioEngine,
+         autoplay: PlaylistAutoplayController,
+         compact: Bool = false,
+         onAutoplayTap: (() -> Void)? = nil) {
         self.audioEngine = audioEngine
         self.deckA = audioEngine.deckA
         self.deckB = audioEngine.deckB
+        self.autoplay = autoplay
         self.compact = compact
+        self.onAutoplayTap = onAutoplayTap
     }
 
     var body: some View {
         VStack(spacing: compact ? 8 : 16) {
-            // Master volume at top
+            // Master volume + AUTO button
             HStack(spacing: compact ? 4 : 6) {
                 Spacer()
                 VStack(spacing: compact ? 2 : 4) {
@@ -26,6 +33,21 @@ struct MasterSectionView: View {
                     Text("MASTER")
                         .font(.system(size: compact ? 8 : 9, weight: .semibold))
                         .foregroundStyle(.gray)
+                    // AUTO button — squeezed below MASTER label, no layout change elsewhere
+                    Button {
+                        if autoplay.isActive { autoplay.deactivate() } else { onAutoplayTap?() }
+                    } label: {
+                        Text(autoplay.isActive ? "■ AUTO" : "▶▶ AUTO")
+                            .font(.system(size: compact ? 7 : 8, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(autoplay.isActive ? .green : .gray)
+                            .padding(.horizontal, compact ? 4 : 5)
+                            .padding(.vertical, compact ? 2 : 3)
+                            .background(RoundedRectangle(cornerRadius: 3)
+                                .fill(autoplay.isActive ? Color.green.opacity(0.15) : Color(white: 0.12)))
+                            .overlay(RoundedRectangle(cornerRadius: 3)
+                                .stroke(autoplay.isActive ? Color.green.opacity(0.6) : Color(white: 0.25), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
                 }
                 Spacer()
             }

@@ -1,0 +1,277 @@
+import SwiftUI
+
+/// Full playlist CRUD UI: list, create, edit, delete, random generate, export.
+struct PlaylistManagerView: View {
+    @ObservedObject var manager: PlaylistManager
+    var library: [IndexedAudioFile]
+    var onSelect: ((Playlist) -> Void)? = nil   // called when autoplay is started
+
+    @State private var showCreate = false
+    @State private var editingPlaylist: Playlist? = nil
+    @State private var showDeleteConfirm: Playlist? = nil
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header
+            HStack {
+                Text("Playlists")
+                    .font(.headline)
+                Spacer()
+                Button {
+                    showCreate = true
+                } label: {
+                    Label("New", systemImage: "plus")
+                        .font(.caption)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(white: 0.08))
+
+            if manager.playlists.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "music.note.list")
+                        .font(.largeTitle)
+                        .foregroundStyle(.gray.opacity(0.4))
+                    Text("No playlists yet")
+                        .foregroundStyle(.gray)
+                    Text("Tap + to create one")
+                        .font(.caption)
+                        .foregroundStyle(.gray.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(manager.playlists) { playlist in
+                        playlistRow(playlist)
+                            .listRowBackground(Color(white: 0.06))
+                    }
+                    .onDelete { indexSet in
+                        indexSet.forEach { showDeleteConfirm = manager.playlists[$0] }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .sheet(isPresented: $showCreate) {
+            PlaylistEditView(
+                manager: manager,
+                library: library,
+                playlist: nil
+            )
+        }
+        .sheet(item: $editingPlaylist) { playlist in
+            PlaylistEditView(
+                manager: manager,
+                library: library,
+                playlist: playlist
+            )
+        }
+        .alert("Delete Playlist", isPresented: Binding(
+            get: { showDeleteConfirm != nil },
+            set: { if !$0 { showDeleteConfirm = nil } }
+        )) {
+            Button("Delete", role: .destructive) {
+                if let p = showDeleteConfirm { manager.delete(p) }
+                showDeleteConfirm = nil
+            }
+            Button("Cancel", role: .cancel) { showDeleteConfirm = nil }
+        } message: {
+            Text("Delete \"\(showDeleteConfirm?.name ?? "")\"? This cannot be undone.")
+        }
+    }
+
+    // MARK: - Row
+
+    private func playlistRow(_ playlist: Playlist) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "music.note.list")
+                .foregroundStyle(.purple)
+                .frame(width: 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(playlist.name)
+                    .lineLimit(1)
+                Text("\(playlist.trackCount) track\(playlist.trackCount == 1 ? "" : "s")")
+                    .font(.caption2)
+                    .foregroundStyle(.gray)
+            }
+
+            Spacer()
+
+            // Export button
+            Button {
+                exportPlaylist(playlist)
+            } label: {
+                Image(systemName: "arrow.up.doc")
+                    .font(.caption)
+                    .foregroundStyle(.gray)
+            }
+            .buttonStyle(.plain)
+
+            // Edit button
+            Button {
+                editingPlaylist = playlist
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.caption)
+                    .foregroundStyle(.gray)
+            }
+            .buttonStyle(.plain)
+
+            // Play button
+            if let onSelect = onSelect {
+                Button {
+                    onSelect(playlist)
+                } label: {
+                    Image(systemName: "play.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.green)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - Export
+
+    private func exportPlaylist(_ playlist: Playlist) {
+        guard let tmpURL = manager.exportTextFile(for: playlist) else { return }
+        #if os(macOS)
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(playlist.name).txt"
+        panel.allowedContentTypes = [.plainText]
+        panel.begin { response in
+            guard response == .OK, let dest = panel.url else { return }
+            try? FileManager.default.copyItem(at: tmpURL, to: dest)
+        }
+        #else
+        // iOS: fileExporter handled in the calling view via .fileExporter modifier
+        #endif
+    }
+}
+
+// MARK: - PlaylistEditView
+
+/// Create or edit a playlist: rename, reorder/remove tracks, add from browser, random fill.
+struct PlaylistEditView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var manager: PlaylistManager
+    var library: [IndexedAudioFile]
+    var playlist: Playlist?        // nil = creating new
+
+    @State private var name: String = ""
+    @State private var tracks: [String] = []
+    @State private var showRandomOptions = false
+    @State private var randomLimit: String = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("Playlist name", text: $name)
+                }
+
+                Section {
+                    Button {
+                        showRandomOptions = true
+                    } label: {
+                        Label("Fill randomly from library…", systemImage: "shuffle")
+                    }
+                    .disabled(library.isEmpty)
+                } header: {
+                    Text("Generate")
+                }
+
+                Section("Tracks (\(tracks.count))") {
+                    if tracks.isEmpty {
+                        Text("No tracks added yet")
+                            .foregroundStyle(.gray)
+                            .font(.caption)
+                    } else {
+                        ForEach(Array(tracks.enumerated()), id: \.offset) { idx, path in
+                            HStack {
+                                Text("\(idx + 1).")
+                                    .font(.caption2)
+                                    .foregroundStyle(.gray)
+                                    .frame(width: 24, alignment: .trailing)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(URL(fileURLWithPath: path)
+                                            .deletingPathExtension()
+                                            .lastPathComponent)
+                                        .lineLimit(1)
+                                    Text(URL(fileURLWithPath: path)
+                                            .pathExtension.uppercased())
+                                        .font(.caption2)
+                                        .foregroundStyle(.gray)
+                                }
+                            }
+                        }
+                        .onDelete { tracks.remove(atOffsets: $0) }
+                        .onMove { tracks.move(fromOffsets: $0, toOffset: $1) }
+                    }
+                }
+            }
+            .navigationTitle(playlist == nil ? "New Playlist" : "Edit Playlist")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                #if os(iOS)
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    EditButton()
+                }
+                #endif
+            }
+        }
+        .onAppear {
+            name = playlist?.name ?? ""
+            tracks = playlist?.tracks ?? []
+            randomLimit = "\(UserDefaults.standard.integer(forKey: "FreeDJ.maxRandomPlaylistSize").nonZero ?? 20)"
+        }
+        .alert("Random Playlist", isPresented: $showRandomOptions) {
+            TextField("Max tracks", text: $randomLimit)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+            Button("Fill") { fillRandom() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("How many tracks? (Library has \(library.count) files)")
+        }
+    }
+
+    private func fillRandom() {
+        let limit = Int(randomLimit) ?? 20
+        UserDefaults.standard.set(limit, forKey: "FreeDJ.maxRandomPlaylistSize")
+        let newTracks = Array(library.shuffled().prefix(limit)).map { $0.path }
+        tracks = newTracks
+    }
+
+    private func save() {
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        if var existing = playlist {
+            existing.name = trimmedName
+            existing.tracks = tracks
+            manager.update(existing)
+        } else {
+            manager.create(name: trimmedName, tracks: tracks)
+        }
+        dismiss()
+    }
+}
+
+// MARK: - Int helpers
+
+private extension Int {
+    var nonZero: Int? { self == 0 ? nil : self }
+}

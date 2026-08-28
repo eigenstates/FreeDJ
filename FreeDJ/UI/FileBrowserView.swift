@@ -4,8 +4,10 @@ import AVFoundation
 struct FileBrowserView: View {
     @ObservedObject var deck: DeckController
     @ObservedObject var libraryIndex: AudioLibraryIndex
+    @ObservedObject var playlistManager: PlaylistManager
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var midiState: FileBrowserMIDIState
+    var onPlaylistSelect: ((Playlist) -> Void)? = nil
     
     @State private var searchText = ""
     @State private var dirItems: [(name: String, url: URL, isDir: Bool, duration: TimeInterval?)] = []
@@ -16,6 +18,7 @@ struct FileBrowserView: View {
     @FocusState private var searchFocused: Bool
     
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
+    @State private var viewingPlaylist: Playlist? = nil
     
     // Search queries the index if available; directory browse always works
     private var isSearching: Bool { !searchText.isEmpty }
@@ -81,10 +84,17 @@ struct FileBrowserView: View {
             if isSearching && !libraryIndex.files.isEmpty {
                 // Index search results
                 indexSearchResults
+            } else if let playlist = viewingPlaylist {
+                // Playlist contents view
+                playlistContentsView(playlist)
             } else {
                 // Directory browser (always available)
                 if !isSearching {
                     breadcrumb
+                    // Playlists section (shown only at top level when not searching)
+                    if !playlistManager.playlists.isEmpty {
+                        playlistsSection
+                    }
                 }
                 directoryListing
             }
@@ -112,6 +122,104 @@ struct FileBrowserView: View {
         }
     }
     
+    // MARK: - Playlists section
+
+    private var playlistsSection: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("PLAYLISTS")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.gray.opacity(0.6))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(Color(white: 0.06))
+
+            ForEach(playlistManager.playlists) { playlist in
+                playlistRow(playlist)
+            }
+
+            Divider().opacity(0.3)
+        }
+    }
+
+    private func playlistRow(_ playlist: Playlist) -> some View {
+        rowShell(onTap: { viewingPlaylist = playlist }, isSelected: false) {
+            Image(systemName: "music.note.list")
+                .foregroundStyle(.purple)
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(playlist.name).lineLimit(1)
+                Text("\(playlist.trackCount) track\(playlist.trackCount == 1 ? "" : "s")")
+                    .font(.caption2).foregroundStyle(.gray)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.gray)
+        }
+    }
+
+    // MARK: - Playlist contents view
+
+    private func playlistContentsView(_ playlist: Playlist) -> some View {
+        VStack(spacing: 0) {
+            // Header bar
+            HStack(spacing: 8) {
+                Button(action: { viewingPlaylist = nil }) {
+                    Image(systemName: "chevron.left")
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                }
+                Image(systemName: "music.note.list").foregroundStyle(.purple)
+                Text(playlist.name).font(.caption).foregroundStyle(.gray)
+                Spacer()
+                // Start autoplay button
+                if let onSelect = onPlaylistSelect {
+                    Button {
+                        onSelect(playlist)
+                        dismiss()
+                    } label: {
+                        Label("Autoplay", systemImage: "play.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Color(white: 0.08))
+
+            // Track list
+            let urls = playlist.trackURLs()
+            if urls.isEmpty {
+                Text("No tracks in this playlist")
+                    .foregroundStyle(.gray)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(urls.indices, id: \.self) { idx in
+                            let url = urls[idx]
+                            let exists = FileManager.default.fileExists(atPath: url.path)
+                            fileRow(
+                                name: url.deletingPathExtension().lastPathComponent,
+                                ext: url.pathExtension.uppercased(),
+                                duration: nil,
+                                bpm: nil,
+                                isSelected: false
+                            ) {
+                                guard exists else { return }
+                                deck.load(url: url)
+                                dismiss()
+                            }
+                            .opacity(exists ? 1 : 0.4)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - Index search results
     private var indexSearchResults: some View {
         Group {

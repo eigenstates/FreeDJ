@@ -47,6 +47,121 @@
 			<key>name</key>
 			<string>Debug</string>
 		</dict>
+		<key>FB2DA4621F5D4FC8967F7DEC</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>Playlist.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E021211F81BB4C39AECCE9A8</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>PlaylistManager.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>AC36BBAA9ADA4FF1801810B2</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>PlaylistAutoplayController.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>5D40780B93424399AB05D256</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>PlaylistManagerView.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>7A7F396987CA4999AFE9BB39</key>
+		<dict>
+			<key>fileRef</key>
+			<string>FB2DA4621F5D4FC8967F7DEC</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CC19424A33294A4A866054D5</key>
+		<dict>
+			<key>fileRef</key>
+			<string>E021211F81BB4C39AECCE9A8</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>99BAA09F7ADB47EEB32360FA</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AC36BBAA9ADA4FF1801810B2</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>653C99A7EAB14E16BD6DFC7D</key>
+		<dict>
+			<key>fileRef</key>
+			<string>5D40780B93424399AB05D256</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>C43EB3C733B1454C9DF7FC18</key>
+		<dict>
+			<key>fileRef</key>
+			<string>FB2DA4621F5D4FC8967F7DEC</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>CC8A1583F40E4B84A9A67F87</key>
+		<dict>
+			<key>fileRef</key>
+			<string>E021211F81BB4C39AECCE9A8</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>B5764C60BEDD48E2AABCFB2F</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AC36BBAA9ADA4FF1801810B2</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>C415AAFFF44D4119B2D0CCF4</key>
+		<dict>
+			<key>fileRef</key>
+			<string>5D40780B93424399AB05D256</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>785071EDD5234CEFA293C346</key>
+		<dict>
+			<key>children</key>
+			<array>
+				<string>FB2DA4621F5D4FC8967F7DEC</string>
+				<string>E021211F81BB4C39AECCE9A8</string>
+				<string>AC36BBAA9ADA4FF1801810B2</string>
+			</array>
+			<key>isa</key>
+			<string>PBXGroup</string>
+			<key>path</key>
+			<string>Playlist</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>034E88A1465414FA90607F4C</key>
 		<dict>
 			<key>fileRef</key>
@@ -326,6 +441,7 @@
 				<string>D2187ECD61B7B405FEAB6153</string>
 				<string>5AEA3322D27A3E7874D53E38</string>
 				<string>78B26F66D50245BD1A127115</string>
+				<string>785071EDD5234CEFA293C346</string>
 				<string>BRIDGH001FILEREF000000001</string>
 			</array>
 			<key>isa</key>
@@ -773,6 +889,7 @@
 				<string>2172C6E46CEA3494545E4F54</string>
 				<string>68C835B15B254C819B47F702</string>
 				<string>AE1234567890ABCDEF012345</string>
+				<string>5D40780B93424399AB05D256</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -824,6 +941,10 @@
 				<string>CUE003BUILDF00000000003</string>
 				<string>CUE005BUILDF00000000005</string>
 				<string>AUHLP003BUILDF000000003</string>
+				<string>7A7F396987CA4999AFE9BB39</string>
+				<string>CC19424A33294A4A866054D5</string>
+				<string>99BAA09F7ADB47EEB32360FA</string>
+				<string>653C99A7EAB14E16BD6DFC7D</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -1626,6 +1747,10 @@
 				<string>CUE004BUILDF00000000004</string>
 				<string>CUE006BUILDF00000000006</string>
 				<string>AUHLP004BUILDF000000004</string>
+				<string>C43EB3C733B1454C9DF7FC18</string>
+				<string>CC8A1583F40E4B84A9A67F87</string>
+				<string>B5764C60BEDD48E2AABCFB2F</string>
+				<string>C415AAFFF44D4119B2D0CCF4</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>

@@ -158,6 +158,32 @@ struct SettingsView: View {
                     }
                 }
 #endif
+
+                Section("Autoplay & Crossfade") {
+                    crossfadeRow(label: "Crossfade start",
+                                 subtitle: "Seconds before track end to begin crossfade",
+                                 key: "FreeDJ.crossfadeStartBefore",
+                                 defaultValue: 10, range: 2...30)
+                    crossfadeRow(label: "Crossfade duration",
+                                 subtitle: "Length of the crossfade transition",
+                                 key: "FreeDJ.crossfadeDuration",
+                                 defaultValue: 5, range: 1...20)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Max random playlist size")
+                            Text("Tracks added when generating a random playlist")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        let limit = UserDefaults.standard.integer(forKey: "FreeDJ.maxRandomPlaylistSize").nonZero ?? 20
+                        Stepper("\(limit)", value: Binding(
+                            get: { UserDefaults.standard.integer(forKey: "FreeDJ.maxRandomPlaylistSize").nonZero ?? 20 },
+                            set: { UserDefaults.standard.set($0, forKey: "FreeDJ.maxRandomPlaylistSize") }
+                        ), in: 1...500)
+                        .fixedSize()
+                    }
+                }
+
 #if os(iOS)
                 Section("Music Library") {
                     HStack {
@@ -311,6 +337,31 @@ struct SettingsView: View {
         }
     }
 #endif
+
+    @ViewBuilder
+    private func crossfadeRow(label: String, subtitle: String, key: String,
+                               defaultValue: Double, range: ClosedRange<Double>) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            let current = UserDefaults.standard.double(forKey: key).nonZero ?? defaultValue
+            Stepper("\(Int(current)) s", value: Binding(
+                get: { UserDefaults.standard.double(forKey: key).nonZero ?? defaultValue },
+                set: { UserDefaults.standard.set($0, forKey: key) }
+            ), in: range, step: 1)
+            .fixedSize()
+        }
+    }
+}
+
+private extension Double {
+    var nonZero: Double? { self == 0 ? nil : self }
+}
+private extension Int {
+    var nonZero: Int? { self == 0 ? nil : self }
 }
 
 // MARK: - MIDI Learning View

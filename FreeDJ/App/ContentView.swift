@@ -20,10 +20,14 @@ struct ContentView: View {
     @StateObject private var waveformA: WaveformData
     @StateObject private var waveformB: WaveformData
     @StateObject private var controlMapper = ControlMapper()
+    @StateObject private var autoplay: PlaylistAutoplayController
+    @StateObject private var playlistManager: PlaylistManager
 
     @State private var showBrowserA = false
     @State private var showBrowserB = false
     @State private var showSettings = false
+    @State private var showPlaylistManager = false
+    @State private var pendingAutoplayPlaylist: Playlist? = nil
     @StateObject private var fileBrowserState = FileBrowserMIDIState()
 
     private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
@@ -34,8 +38,10 @@ struct ContentView: View {
         self.audioEngine = audioEngine
         self.libraryIndex = libraryIndex
         self.midiManager = midiManager
-        _waveformA   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
-        _waveformB   = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _waveformA      = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
+        _waveformB      = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _autoplay       = StateObject(wrappedValue: PlaylistAutoplayController(audioEngine: audioEngine))
+        _playlistManager = StateObject(wrappedValue: PlaylistManager.shared)
         print("✓ ContentView initialized, about to create ControlMapper...")
     }
 
@@ -70,7 +76,11 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
 
                 VStack(spacing: 0) {
-                    MasterSectionView(audioEngine: audioEngine)
+                    MasterSectionView(
+                        audioEngine: audioEngine,
+                        autoplay: autoplay,
+                        onAutoplayTap: { showPlaylistManager = true }
+                    )
                 }
                 .frame(width: 100)
 
@@ -93,10 +103,25 @@ struct ContentView: View {
         .background(Color(white: 0.12))
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showBrowserA) {
-            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex, midiState: fileBrowserState)
+            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
+                            playlistManager: playlistManager, midiState: fileBrowserState,
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
         }
         .sheet(isPresented: $showBrowserB) {
-            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
+            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
+                            playlistManager: playlistManager, midiState: fileBrowserState,
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+        }
+        .sheet(isPresented: $showPlaylistManager) {
+            PlaylistManagerView(
+                manager: playlistManager,
+                library: libraryIndex.files,
+                onSelect: { pl in
+                    showPlaylistManager = false
+                    autoplay.activate(playlist: pl)
+                }
+            )
+            .frame(minWidth: 400, minHeight: 500)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)

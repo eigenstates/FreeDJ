@@ -125,10 +125,13 @@ private struct IOSMainView: View {
     @StateObject private var waveformB: WaveformData
     @StateObject private var controlMapper = ControlMapper()
     @StateObject private var fileBrowserState = FileBrowserMIDIState()
+    @StateObject private var autoplay: PlaylistAutoplayController
+    @StateObject private var playlistManager: PlaylistManager
 
     @State private var showBrowserA = false
     @State private var showBrowserB = false
     @State private var showSettings = false
+    @State private var showPlaylistManager = false
 
     private let colorA = Color(red: 0.17, green: 0.5, blue: 1.0)
     private let colorB = Color(red: 1.0, green: 0.5, blue: 0.0)
@@ -138,8 +141,10 @@ private struct IOSMainView: View {
         self.audioEngine = audioEngine
         self.libraryIndex = libraryIndex
         self.midiManager = midiManager
-        _waveformA = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
-        _waveformB = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _waveformA       = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckA))
+        _waveformB       = StateObject(wrappedValue: WaveformData(deck: audioEngine.deckB))
+        _autoplay        = StateObject(wrappedValue: PlaylistAutoplayController(audioEngine: audioEngine))
+        _playlistManager = StateObject(wrappedValue: PlaylistManager.shared)
     }
 
     var body: some View {
@@ -170,13 +175,27 @@ private struct IOSMainView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showBrowserA) {
-            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex, midiState: fileBrowserState)
+            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
+                            playlistManager: playlistManager, midiState: fileBrowserState,
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
         }
         .sheet(isPresented: $showBrowserB) {
-            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex, midiState: fileBrowserState)
+            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
+                            playlistManager: playlistManager, midiState: fileBrowserState,
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)
+        }
+        .sheet(isPresented: $showPlaylistManager) {
+            PlaylistManagerView(
+                manager: playlistManager,
+                library: libraryIndex.files,
+                onSelect: { pl in
+                    showPlaylistManager = false
+                    autoplay.activate(playlist: pl)
+                }
+            )
         }
         .onAppear {
             midiManager.onCC = { [weak controlMapper, weak audioEngine] channel, cc, value in
@@ -234,8 +253,9 @@ private struct IOSMainView: View {
                     .frame(maxWidth: .infinity)
 
                 VStack(spacing: 4) {
-                    MasterSectionView(audioEngine: audioEngine, compact: true)
-                        .frame(width: 54)
+                MasterSectionView(audioEngine: audioEngine, autoplay: autoplay,
+                                  compact: true, onAutoplayTap: { showPlaylistManager = true })
+                    .frame(width: 54)
                 }
 
                 ChannelStripView(deck: audioEngine.deckB, accentColor: colorB, mirrored: true, compact: true)
@@ -259,7 +279,8 @@ private struct IOSMainView: View {
             }
 
             VStack(spacing: 10) {
-                MasterSectionView(audioEngine: audioEngine)
+                MasterSectionView(audioEngine: audioEngine, autoplay: autoplay,
+                                  onAutoplayTap: { showPlaylistManager = true })
                     .frame(width: 96)
 
                 CrossfaderView(value: Binding(get: { audioEngine.crossfader }, set: { audioEngine.crossfader = $0 }))
