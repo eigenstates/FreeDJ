@@ -19,6 +19,7 @@ struct FileBrowserView: View {
     
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
     @State private var viewingPlaylist: Playlist? = nil
+    @State private var showingPlaylistList: Bool = false
     
     // Search queries the index if available; directory browse always works
     private var isSearching: Bool { !searchText.isEmpty }
@@ -85,16 +86,15 @@ struct FileBrowserView: View {
                 // Index search results
                 indexSearchResults
             } else if let playlist = viewingPlaylist {
-                // Playlist contents view
+                // Specific playlist's track list
                 playlistContentsView(playlist)
+            } else if showingPlaylistList {
+                // Playlist directory
+                playlistListView
             } else {
                 // Directory browser (always available)
                 if !isSearching {
                     breadcrumb
-                    // Playlists section (shown only at top level when not searching)
-                    if !playlistManager.playlists.isEmpty {
-                        playlistsSection
-                    }
                 }
                 directoryListing
             }
@@ -122,40 +122,48 @@ struct FileBrowserView: View {
         }
     }
     
-    // MARK: - Playlists section
+    // MARK: - Playlist list (all playlists, shown when user opens the Playlists folder)
 
-    private var playlistsSection: some View {
+    private var playlistListView: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("PLAYLISTS")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.gray.opacity(0.6))
+            // Breadcrumb bar — back to directory
+            HStack(spacing: 8) {
+                Button(action: { showingPlaylistList = false }) {
+                    Image(systemName: "chevron.left").font(.caption).foregroundStyle(.primary)
+                }
+                Image(systemName: "music.note.list").foregroundStyle(.purple)
+                Text("Playlists").font(.caption).foregroundStyle(.gray)
                 Spacer()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            .background(Color(white: 0.06))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Color(white: 0.08))
 
-            ForEach(playlistManager.playlists) { playlist in
-                playlistRow(playlist)
+            if playlistManager.playlists.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "music.note.list").font(.largeTitle).foregroundStyle(.gray.opacity(0.4))
+                    Text("No playlists yet").foregroundStyle(.gray)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(playlistManager.playlists) { playlist in
+                            rowShell(onTap: { viewingPlaylist = playlist }, isSelected: false) {
+                                Image(systemName: "music.note.list")
+                                    .foregroundStyle(.purple).frame(width: 16)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(playlist.name).lineLimit(1)
+                                    Text("\(playlist.trackCount) track\(playlist.trackCount == 1 ? "" : "s")")
+                                        .font(.caption2).foregroundStyle(.gray)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.gray)
+                            }
+                        }
+                    }
+                }
             }
-
-            Divider().opacity(0.3)
-        }
-    }
-
-    private func playlistRow(_ playlist: Playlist) -> some View {
-        rowShell(onTap: { viewingPlaylist = playlist }, isSelected: false) {
-            Image(systemName: "music.note.list")
-                .foregroundStyle(.purple)
-                .frame(width: 16)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(playlist.name).lineLimit(1)
-                Text("\(playlist.trackCount) track\(playlist.trackCount == 1 ? "" : "s")")
-                    .font(.caption2).foregroundStyle(.gray)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.gray)
         }
     }
 
@@ -163,12 +171,10 @@ struct FileBrowserView: View {
 
     private func playlistContentsView(_ playlist: Playlist) -> some View {
         VStack(spacing: 0) {
-            // Header bar
+            // Breadcrumb bar — back to playlist list
             HStack(spacing: 8) {
                 Button(action: { viewingPlaylist = nil }) {
-                    Image(systemName: "chevron.left")
-                        .font(.caption)
-                        .foregroundStyle(.primary)
+                    Image(systemName: "chevron.left").font(.caption).foregroundStyle(.primary)
                 }
                 Image(systemName: "music.note.list").foregroundStyle(.purple)
                 Text(playlist.name).font(.caption).foregroundStyle(.gray)
@@ -304,6 +310,16 @@ struct FileBrowserView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 0) {
+                            // Virtual "Playlists" folder — always pinned at top when browsing
+                            if !isSearching {
+                                rowShell(onTap: { showingPlaylistList = true }, isSelected: false) {
+                                    Image(systemName: "music.note.list")
+                                        .foregroundStyle(.purple).frame(width: 16)
+                                    Text("Playlists")
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.gray)
+                                }
+                            }
                             ForEach(filtered.indices, id: \.self) { idx in
                                 let item = filtered[idx]
                                 let isHighlighted = idx == selectedIndex && focusArea == 0
