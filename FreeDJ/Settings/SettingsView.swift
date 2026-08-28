@@ -163,12 +163,24 @@ struct SettingsView: View {
 #endif
 
                 Section("Autoplay & Crossfade") {
-                    Stepper("Crossfade start: \(Int(crossfadeStart)) s",
-                            value: $crossfadeStart, in: 2...30, step: 1)
-                    Stepper("Crossfade duration: \(Int(crossfadeDuration)) s",
-                            value: $crossfadeDuration, in: 1...20, step: 1)
-                    Stepper("Max random playlist size: \(maxRandomSize)",
-                            value: $maxRandomSize, in: 1...500, step: 1)
+                    HStack {
+                        Text("Crossfade start")
+                        Spacer()
+                        Text("\(Int(crossfadeStart)) s").foregroundStyle(.secondary)
+                        Stepper("", value: $crossfadeStart, in: 2...30, step: 1).labelsHidden()
+                    }
+                    HStack {
+                        Text("Crossfade duration")
+                        Spacer()
+                        Text("\(Int(crossfadeDuration)) s").foregroundStyle(.secondary)
+                        Stepper("", value: $crossfadeDuration, in: 1...20, step: 1).labelsHidden()
+                    }
+                    HStack {
+                        Text("Max random playlist size")
+                        Spacer()
+                        Text("\(maxRandomSize)").foregroundStyle(.secondary)
+                        Stepper("", value: $maxRandomSize, in: 1...500, step: 1).labelsHidden()
+                    }
                 }
 
 #if os(iOS)
