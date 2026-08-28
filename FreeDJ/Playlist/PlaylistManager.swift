@@ -41,6 +41,28 @@ final class PlaylistManager: ObservableObject {
         try? FileManager.default.removeItem(at: fileURL(for: playlist))
     }
 
+    // MARK: - Favorites
+
+    private let favoritesName = "Favorites"
+
+    func isFavorite(_ url: URL) -> Bool {
+        guard let fav = playlists.first(where: { $0.name == favoritesName }) else { return false }
+        return fav.tracks.contains(url.path)
+    }
+
+    func toggleFavorite(_ url: URL) {
+        if var fav = playlists.first(where: { $0.name == favoritesName }) {
+            if fav.tracks.contains(url.path) {
+                fav.tracks.removeAll { $0 == url.path }
+            } else {
+                fav.tracks.append(url.path)
+            }
+            update(fav)
+        } else {
+            create(name: favoritesName, tracks: [url.path])
+        }
+    }
+
     // MARK: - Random generator
 
     /// Creates and saves a playlist of up to `limit` tracks randomly drawn from `library`.

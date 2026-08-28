@@ -200,6 +200,24 @@ struct ContentView: View {
                 }
                 .padding(6)
             }
+            // Heart / Favorites button on the opposite corner from the folder icon
+            .overlay(alignment: iconSide ? .topTrailing : .topLeading) {
+                if let url = deck.loadedFileURL {
+                    let isFav = playlistManager.isFavorite(url)
+                    Button {
+                        playlistManager.toggleFavorite(url)
+                    } label: {
+                        Image(systemName: isFav ? "heart.fill" : "heart")
+                            .font(.system(size: 14))
+                            .foregroundStyle(isFav ? .red : .white.opacity(0.6))
+                            .padding(6)
+                            .background(Color.black.opacity(0.5))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(6)
+                }
+            }
     }
 }
 

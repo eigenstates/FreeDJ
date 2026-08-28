@@ -314,6 +314,20 @@ private struct IOSMainView: View {
                     }
                     .padding(5)
                 }
+                .overlay(alignment: .topLeading) {
+                    if let url = deck.loadedFileURL {
+                        let isFav = playlistManager.isFavorite(url)
+                        Button { playlistManager.toggleFavorite(url) } label: {
+                            Image(systemName: isFav ? "heart.fill" : "heart")
+                                .font(.system(size: 13))
+                                .foregroundStyle(isFav ? .red : .white.opacity(0.6))
+                                .padding(5)
+                                .background(Color.black.opacity(0.45))
+                                .clipShape(RoundedRectangle(cornerRadius: 5))
+                        }
+                        .padding(5)
+                    }
+                }
 
             HStack(spacing: 6) {
                 Button(action: { deck.togglePlayPause() }) {
