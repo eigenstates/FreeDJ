@@ -47,28 +47,39 @@ final class PlaylistAutoplayController: ObservableObject {
         deactivate()
 
         self.playlist = playlist
-        currentIndex = 0
-        currentDeckIsA = true
         crossfadeTriggered = false
         preloadTriggered = false
         isActive = true
 
-        // Snap crossfader to Deck A side
-        engine.crossfader = -1.0
+        let deckAPlaying = engine.deckA.isPlaying
+        let deckBPlaying = engine.deckB.isPlaying
 
-        // Load first track on Deck A
-        let url = URL(fileURLWithPath: playlist.tracks[0])
-        engine.deckA.load(url: url, knownBPM: nil)
-        engine.deckA.$isLoading
-            .filter { !$0 }
-            .first()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard self?.isActive == true else { return }
-                self?.audioEngine?.deckA.play()
-                self?.startMonitoring()
-            }
-            .store(in: &cancellables)
+        if deckAPlaying || deckBPlaying {
+            // A track is already in progress — adopt it as the preamble.
+            // currentIndex = -1 means "user's track, before the playlist starts".
+            // The crossfader and transport are left exactly as-is.
+            currentDeckIsA = deckAPlaying   // if both playing, Deck A takes priority
+            currentIndex = -1
+            startMonitoring()
+        } else {
+            // Nothing playing — start playlist from the beginning on Deck A.
+            currentDeckIsA = true
+            currentIndex = 0
+            engine.crossfader = -1.0
+
+            let url = URL(fileURLWithPath: playlist.tracks[0])
+            engine.deckA.load(url: url, knownBPM: nil)
+            engine.deckA.$isLoading
+                .filter { !$0 }
+                .first()
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    guard self?.isActive == true else { return }
+                    self?.audioEngine?.deckA.play()
+                    self?.startMonitoring()
+                }
+                .store(in: &cancellables)
+        }
     }
 
     func deactivate() {
