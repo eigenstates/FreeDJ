@@ -23,10 +23,11 @@ struct ContentView: View {
     @StateObject private var autoplay: PlaylistAutoplayController
     @StateObject private var playlistManager: PlaylistManager
 
-    @State private var showBrowserA = false
-    @State private var showBrowserB = false
-    @State private var showSettings = false
-    @State private var showPlaylistManager = false
+    private enum ActiveSheet: Identifiable {
+        case browserA, browserB, playlists, settings
+        var id: Int { hashValue }
+    }
+    @State private var activeSheet: ActiveSheet? = nil
     @State private var pendingAutoplayPlaylist: Playlist? = nil
     @StateObject private var fileBrowserState = FileBrowserMIDIState()
 
@@ -54,7 +55,7 @@ struct ContentView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                 Spacer()
-                Button("Settings") { showSettings = true }
+                Button("Settings") { activeSheet = .settings }
                     .buttonStyle(ToolbarButtonStyle())
             }
             .padding(.horizontal, 16)
@@ -64,9 +65,13 @@ struct ContentView: View {
             // ── Waveform stack (full width) ──────────────────────────────────
             VStack(spacing: 2) {
                 waveformPanel(deck: audioEngine.deckA, data: waveformA, color: colorA,
-                              iconSide: true,  showBrowser: $showBrowserA)
+                              iconSide: true,
+                              showBrowser: Binding(get: { activeSheet == .browserA },
+                                                   set: { activeSheet = $0 ? .browserA : nil }))
                 waveformPanel(deck: audioEngine.deckB, data: waveformB, color: colorB,
-                              iconSide: false, showBrowser: $showBrowserB)
+                              iconSide: false,
+                              showBrowser: Binding(get: { activeSheet == .browserB },
+                                                   set: { activeSheet = $0 ? .browserB : nil }))
             }
             .frame(height: 180)
 
@@ -79,7 +84,7 @@ struct ContentView: View {
                     MasterSectionView(
                         audioEngine: audioEngine,
                         autoplay: autoplay,
-                        onAutoplayTap: { showPlaylistManager = true }
+                        onAutoplayTap: { activeSheet = .playlists }
                     )
                 }
                 .frame(width: 100)
@@ -102,29 +107,30 @@ struct ContentView: View {
         }
         .background(Color(white: 0.12))
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showBrowserA) {
-            FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
-                            playlistManager: playlistManager, midiState: fileBrowserState,
-                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
-        }
-        .sheet(isPresented: $showBrowserB) {
-            FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
-                            playlistManager: playlistManager, midiState: fileBrowserState,
-                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
-        }
-        .sheet(isPresented: $showPlaylistManager) {
-            PlaylistManagerView(
-                manager: playlistManager,
-                library: libraryIndex.files,
-                onSelect: { pl in
-                    showPlaylistManager = false
-                    autoplay.activate(playlist: pl)
-                }
-            )
-            .frame(minWidth: 400, minHeight: 500)
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .browserA:
+                FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
+                                playlistManager: playlistManager, midiState: fileBrowserState,
+                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+            case .browserB:
+                FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
+                                playlistManager: playlistManager, midiState: fileBrowserState,
+                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+            case .playlists:
+                PlaylistManagerView(
+                    manager: playlistManager,
+                    library: libraryIndex.files,
+                    onSelect: { pl in
+                        activeSheet = nil
+                        autoplay.activate(playlist: pl)
+                    }
+                )
+                .frame(minWidth: 400, minHeight: 500)
+            case .settings:
+                SettingsView(controlMapper: controlMapper, midiManager: midiManager,
+                             audioEngine: audioEngine, libraryIndex: libraryIndex)
+            }
         }
         // Wire up cue routing callbacks and MIDI control dispatch
         .onAppear {
@@ -139,16 +145,16 @@ struct ContentView: View {
                                deckA: engine.deckA, deckB: engine.deckB,
                                crossfader: &crossfader,
                                onFileBrowserBack: { self.fileBrowserState.back() },
-                               openBrowserA: { self.showBrowserA = true },
-                               openBrowserB: { self.showBrowserB = true },
+                               openBrowserA: { self.activeSheet = .browserA },
+                               openBrowserB: { self.activeSheet = .browserB },
                                fileBrowserScroll: { direction in self.fileBrowserState.scroll(direction: direction) },
                                fileBrowserSelect: { self.fileBrowserState.select() })
                 engine.crossfader = crossfader
             }
         }
         // macOS menu bar shortcuts
-        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckA)) { _ in showBrowserA = true }
-        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckB)) { _ in showBrowserB = true }
+        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckA)) { _ in activeSheet = .browserA }
+        .onReceive(NotificationCenter.default.publisher(for: .openFileDeckB)) { _ in activeSheet = .browserB }
         // Keyboard input via global event monitor
         .keyboardHandler(mapper: controlMapper, deckA: audioEngine.deckA, deckB: audioEngine.deckB,
                         crossfader: Binding(get: { audioEngine.crossfader },
@@ -156,9 +162,9 @@ struct ContentView: View {
                         onFileBrowserBack: { 
                             // TODO: Navigate up directory in file browser
                         },
-                        openBrowserA: { showBrowserA = true },
-                        openBrowserB: { showBrowserB = true },
-                        sheetIsOpen: showBrowserA || showBrowserB || showSettings)
+                        openBrowserA: { activeSheet = .browserA },
+                        openBrowserB: { activeSheet = .browserB },
+                        sheetIsOpen: activeSheet != nil)
     }
 
     // MARK: - Waveform panel with overlay browser icon + filename
