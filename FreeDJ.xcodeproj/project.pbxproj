@@ -1,1782 +1,677 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>archiveVersion</key>
-	<string>1</string>
-	<key>classes</key>
-	<dict/>
-	<key>objectVersion</key>
-	<string>77</string>
-	<key>objects</key>
-	<dict>
-		<key>026C52655D35F620C9D86F73</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>FreeDJ/FreeDJ.entitlements</string>
-				<key>CODE_SIGN_IDENTITY</key>
-				<string>iPhone Developer</string>
-				<key>CODE_SIGN_STYLE</key>
-				<string>Automatic</string>
-				<key>INFOPLIST_FILE</key>
-				<string>FreeDJ/Info.plist</string>
-				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
-				<string></string>
-				<key>LD_RUNPATH_SEARCH_PATHS</key>
-				<array>
-					<string>$(inherited)</string>
-					<string>@executable_path/Frameworks</string>
-				</array>
-				<key>PRODUCT_NAME</key>
-				<string>FreeDJ</string>
-				<key>SDKROOT</key>
-				<string>iphoneos</string>
-				<key>SUPPORTS_MAC_CATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
-				<key>TARGETED_DEVICE_FAMILY</key>
-				<string>1,2</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>FB2DA4621F5D4FC8967F7DEC</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>Playlist.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>E021211F81BB4C39AECCE9A8</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>PlaylistManager.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AC36BBAA9ADA4FF1801810B2</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>PlaylistAutoplayController.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>5D40780B93424399AB05D256</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>PlaylistManagerView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>7A7F396987CA4999AFE9BB39</key>
-		<dict>
-			<key>fileRef</key>
-			<string>FB2DA4621F5D4FC8967F7DEC</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CC19424A33294A4A866054D5</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E021211F81BB4C39AECCE9A8</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>99BAA09F7ADB47EEB32360FA</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AC36BBAA9ADA4FF1801810B2</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>653C99A7EAB14E16BD6DFC7D</key>
-		<dict>
-			<key>fileRef</key>
-			<string>5D40780B93424399AB05D256</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>C43EB3C733B1454C9DF7FC18</key>
-		<dict>
-			<key>fileRef</key>
-			<string>FB2DA4621F5D4FC8967F7DEC</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CC8A1583F40E4B84A9A67F87</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E021211F81BB4C39AECCE9A8</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>B5764C60BEDD48E2AABCFB2F</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AC36BBAA9ADA4FF1801810B2</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>C415AAFFF44D4119B2D0CCF4</key>
-		<dict>
-			<key>fileRef</key>
-			<string>5D40780B93424399AB05D256</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>785071EDD5234CEFA293C346</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>FB2DA4621F5D4FC8967F7DEC</string>
-				<string>E021211F81BB4C39AECCE9A8</string>
-				<string>AC36BBAA9ADA4FF1801810B2</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>Playlist</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>034E88A1465414FA90607F4C</key>
-		<dict>
-			<key>fileRef</key>
-			<string>381D6C0D798F241E64CADFD1</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>0526EE1A878FD29CEC37630E</key>
-		<dict>
-			<key>fileRef</key>
-			<string>891FFF2F20A9886D4F50749B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>052CFE02849ACC8DEA484985</key>
-		<dict>
-			<key>fileRef</key>
-			<string>92A1FC2BD16C6DF94F996BFD</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>05965F1B0E82C657C475E75F</key>
-		<dict>
-			<key>fileRef</key>
-			<string>A73435D4621B0A1E4DF975EC</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>0B05C21F3F8245D3A1CA2E9F</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>AudioLibraryIndex.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>0BC96520EA544E0F7E131390</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>FreeDJ/FreeDJ.entitlements</string>
-				<key>CODE_SIGN_STYLE</key>
-				<string>Automatic</string>
-				<key>COMBINE_HIDPI_IMAGES</key>
-				<string>YES</string>
-				<key>INFOPLIST_FILE</key>
-				<string>FreeDJ/Info.plist</string>
-				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
-				<string></string>
-				<key>LD_RUNPATH_SEARCH_PATHS</key>
-				<array>
-					<string>$(inherited)</string>
-					<string>@executable_path/../Frameworks</string>
-				</array>
-				<key>PRODUCT_NAME</key>
-				<string>FreeDJ</string>
-				<key>SDKROOT</key>
-				<string>macosx</string>
-				<key>SUPPORTS_MAC_CATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>0C8CBDEE589C501598D54E67</key>
-		<dict>
-			<key>fileRef</key>
-			<string>519F1BED098295C11D80722A</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>12F3631B067905194F0A465B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>891FFF2F20A9886D4F50749B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>1342FE5E35645AD4322CA5E4</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>AE2948AEBA667B1E72375187</string>
-			<key>buildPhases</key>
-			<array>
-				<string>FB3EBC8930D9A5A28CA00B2F</string>
-				<string>D975EE7AA2E01EC4112FEEFB</string>
-			</array>
-			<key>buildRules</key>
-			<array/>
-			<key>dependencies</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXNativeTarget</string>
-			<key>name</key>
-			<string>FreeDJ_iOS</string>
-			<key>packageProductDependencies</key>
-			<array/>
-			<key>productName</key>
-			<string>FreeDJ_iOS</string>
-			<key>productReference</key>
-			<string>BF2B1E2461B813C997EBC021</string>
-			<key>productType</key>
-			<string>com.apple.product-type.application</string>
-		</dict>
-		<key>13A315559A8422958B2EF099</key>
-		<dict>
-			<key>fileRef</key>
-			<string>5C346824A61046583BDF03E2</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>156E53BEBF982CB98C094D21</key>
-		<dict>
-			<key>fileRef</key>
-			<string>3BAA056A301BD503FA8D54C5</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>189770DE7DEE14EA67B237B9</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AF77DBC8EA5A1CEA47F2429E</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>1C8ED450470CEF8A619F77F9</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>LearnModeView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>2172C6E46CEA3494545E4F54</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>WaveformView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>255DC074FABF882776FF3F85</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>ControlMapper.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>2BC9216B1B74D7BD5B28F746</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AF77DBC8EA5A1CEA47F2429E</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>2BD7D029B4903FADEC252814</key>
-		<dict>
-			<key>fileRef</key>
-			<string>D6D7DF95855B25E07138C239</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>30C4F8A2E5FB419BAEC7A41B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>68C835B15B254C819B47F702</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>31BBF7A45BBEBC6263F5647B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>FDA59AF6361E9C81685A5158</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>3274E0CF876C7E5F45C30A60</key>
-		<dict>
-			<key>fileRef</key>
-			<string>91460AE5A7A9475ADAFE4A3B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>35DF84A00D14435289B22349</key>
-		<dict>
-			<key>fileRef</key>
-			<string>0B05C21F3F8245D3A1CA2E9F</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>36A280E77EC21EDF0D54C494</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>654FFE3BE2F050D6324BC239</string>
-			<key>buildPhases</key>
-			<array>
-				<string>7DA2DEA4B36C520298B28711</string>
-				<string>B082F5454CB4A132D095362D</string>
-			</array>
-			<key>buildRules</key>
-			<array/>
-			<key>dependencies</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXNativeTarget</string>
-			<key>name</key>
-			<string>FreeDJ_macOS</string>
-			<key>packageProductDependencies</key>
-			<array/>
-			<key>productName</key>
-			<string>FreeDJ_macOS</string>
-			<key>productReference</key>
-			<string>848577CEFABA7993E7E1A6F6</string>
-			<key>productType</key>
-			<string>com.apple.product-type.application</string>
-		</dict>
-		<key>381D6C0D798F241E64CADFD1</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>ChannelStripView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>3A63338CE054AB4DC424B8D9</key>
-		<dict>
-			<key>fileRef</key>
-			<string>66689940EEA32FAA3B596FDB</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>3BAA056A301BD503FA8D54C5</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>wrapper.framework</string>
-			<key>name</key>
-			<string>CoreMIDI.framework</string>
-			<key>path</key>
-			<string>System/Library/Frameworks/CoreMIDI.framework</string>
-			<key>sourceTree</key>
-			<string>SDKROOT</string>
-		</dict>
-		<key>400FA12238E614054B7FE13C</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>F88B7440818766AD9DD7BECC</string>
-				<string>AFD9FBA3E8C0F4158A8DE9E1</string>
-				<string>B86A804B023B99BECCCD3E8E</string>
-				<string>AD1BC1034484A498B66C3C2A</string>
-				<string>AC0B1F52B742A94353E07AAD</string>
-				<string>D2187ECD61B7B405FEAB6153</string>
-				<string>5AEA3322D27A3E7874D53E38</string>
-				<string>78B26F66D50245BD1A127115</string>
-				<string>785071EDD5234CEFA293C346</string>
-				<string>BRIDGH001FILEREF000000001</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>FreeDJ</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>43CB372B1116B1AB21EA2142</key>
-		<dict>
-			<key>fileRef</key>
-			<string>6A5155ECEEFA7875CBE9DC88</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>47B0773391539FC0CB0928C4</key>
-		<dict>
-			<key>fileRef</key>
-			<string>519F1BED098295C11D80722A</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>4CB2E46980DC415FA4F1CE48</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7253224874EDDC4631DE908C</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>4F76504B81BF5E6F2B42651C</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7F349861BFF1B7EF51C84E66</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>519F1BED098295C11D80722A</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>SettingsView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>524D1FFD0FFD430B0BBBE3C2</key>
-		<dict>
-			<key>fileRef</key>
-			<string>6A5155ECEEFA7875CBE9DC88</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>5AEA3322D27A3E7874D53E38</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>519F1BED098295C11D80722A</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>Settings</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>5AED565F6BA4B3BBBF92AD8B</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>FreeDJ/FreeDJ.entitlements</string>
-				<key>CODE_SIGN_STYLE</key>
-				<string>Automatic</string>
-				<key>COMBINE_HIDPI_IMAGES</key>
-				<string>YES</string>
-				<key>INFOPLIST_FILE</key>
-				<string>FreeDJ/Info.plist</string>
-				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
-				<string></string>
-				<key>LD_RUNPATH_SEARCH_PATHS</key>
-				<array>
-					<string>$(inherited)</string>
-					<string>@executable_path/../Frameworks</string>
-				</array>
-				<key>PRODUCT_NAME</key>
-				<string>FreeDJ</string>
-				<key>SDKROOT</key>
-				<string>macosx</string>
-				<key>SUPPORTS_MAC_CATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>5B78D09D71ECE296C2B07295</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E7EB9D0E2FD30B592529F722</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>5B9331DAF6E6EA43CCD89337</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E7703EF3250A2F9734928C2B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>5C34419CBC6DC823B3706E72</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>BF2B1E2461B813C997EBC021</string>
-				<string>848577CEFABA7993E7E1A6F6</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>name</key>
-			<string>Products</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>5C346824A61046583BDF03E2</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>FreeDJApp.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>5EEBB4EC660532B0A1139DDE</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E7EB9D0E2FD30B592529F722</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>6082AF060E2B041E839A4A4F</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>wrapper.framework</string>
-			<key>name</key>
-			<string>AVFoundation.framework</string>
-			<key>path</key>
-			<string>System/Library/Frameworks/AVFoundation.framework</string>
-			<key>sourceTree</key>
-			<string>SDKROOT</string>
-		</dict>
-		<key>61A43C16D19E931AE1451049</key>
-		<dict>
-			<key>attributes</key>
-			<dict>
-				<key>BuildIndependentTargetsInParallel</key>
-				<string>YES</string>
-				<key>LastUpgradeCheck</key>
-				<string>1430</string>
-				<key>TargetAttributes</key>
-				<dict>
-					<key>1342FE5E35645AD4322CA5E4</key>
-					<dict>
-						<key>ProvisioningStyle</key>
-						<string>Automatic</string>
-					</dict>
-					<key>36A280E77EC21EDF0D54C494</key>
-					<dict>
-						<key>ProvisioningStyle</key>
-						<string>Automatic</string>
-					</dict>
-				</dict>
-			</dict>
-			<key>buildConfigurationList</key>
-			<string>8AAA7C6A8D3F08E5325215ED</string>
-			<key>developmentRegion</key>
-			<string>en</string>
-			<key>hasScannedForEncodings</key>
-			<string>0</string>
-			<key>isa</key>
-			<string>PBXProject</string>
-			<key>knownRegions</key>
-			<array>
-				<string>Base</string>
-				<string>en</string>
-			</array>
-			<key>mainGroup</key>
-			<string>D5B6144B4FA3701B9E441B24</string>
-			<key>minimizedProjectReferenceProxies</key>
-			<string>1</string>
-			<key>preferredProjectObjectVersion</key>
-			<string>77</string>
-			<key>productRefGroup</key>
-			<string>5C34419CBC6DC823B3706E72</string>
-			<key>projectDirPath</key>
-			<string></string>
-			<key>projectRoot</key>
-			<string></string>
-			<key>targets</key>
-			<array>
-				<string>1342FE5E35645AD4322CA5E4</string>
-				<string>36A280E77EC21EDF0D54C494</string>
-			</array>
-		</dict>
-		<key>654FFE3BE2F050D6324BC239</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>5AED565F6BA4B3BBBF92AD8B</string>
-				<string>0BC96520EA544E0F7E131390</string>
-			</array>
-			<key>defaultConfigurationIsVisible</key>
-			<string>0</string>
-			<key>defaultConfigurationName</key>
-			<string>Debug</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>66689940EEA32FAA3B596FDB</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>DeckController+Waveform.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>67F7DEF4DFF58ADABA012F6C</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ALWAYS_SEARCH_USER_PATHS</key>
-				<string>NO</string>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CLANG_ANALYZER_NONNULL</key>
-				<string>YES</string>
-				<key>CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
-				<string>gnu++14</string>
-				<key>CLANG_CXX_LIBRARY</key>
-				<string>libc++</string>
-				<key>CLANG_ENABLE_MODULES</key>
-				<string>YES</string>
-				<key>CLANG_ENABLE_OBJC_ARC</key>
-				<string>YES</string>
-				<key>CLANG_ENABLE_OBJC_WEAK</key>
-				<string>YES</string>
-				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
-				<string>YES</string>
-				<key>CLANG_WARN_BOOL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_COMMA</key>
-				<string>YES</string>
-				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
-				<string>YES_ERROR</string>
-				<key>CLANG_WARN_DOCUMENTATION_COMMENTS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_EMPTY_BODY</key>
-				<string>YES</string>
-				<key>CLANG_WARN_ENUM_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_INFINITE_RECURSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_INT_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
-				<string>YES_ERROR</string>
-				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
-				<string>YES</string>
-				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
-				<string>YES</string>
-				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
-				<string>YES</string>
-				<key>CLANG_WARN_UNGUARDED_AVAILABILITY</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>CLANG_WARN_UNREACHABLE_CODE</key>
-				<string>YES</string>
-				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
-				<string>YES</string>
-				<key>COPY_PHASE_STRIP</key>
-				<string>NO</string>
-				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1</string>
-				<key>DEBUG_INFORMATION_FORMAT</key>
-				<string>dwarf</string>
-				<key>ENABLE_PREVIEWS</key>
-				<string>YES</string>
-				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
-				<string>YES</string>
-				<key>ENABLE_TESTABILITY</key>
-				<string>YES</string>
-				<key>GCC_C_LANGUAGE_STANDARD</key>
-				<string>gnu11</string>
-				<key>GCC_DYNAMIC_NO_PIC</key>
-				<string>NO</string>
-				<key>GCC_NO_COMMON_BLOCKS</key>
-				<string>YES</string>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>0</string>
-				<key>GCC_PREPROCESSOR_DEFINITIONS</key>
-				<array>
-					<string>$(inherited)</string>
-					<string>DEBUG=1</string>
-				</array>
-				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
-				<string>YES</string>
-				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
-				<string>YES_ERROR</string>
-				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
-				<string>YES</string>
-				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>GCC_WARN_UNUSED_FUNCTION</key>
-				<string>YES</string>
-				<key>GCC_WARN_UNUSED_VARIABLE</key>
-				<string>YES</string>
-				<key>GENERATE_INFOPLIST_FILE</key>
-				<string>YES</string>
-				<key>INFOPLIST_KEY_UILaunchScreen_Generation</key>
-				<string>YES</string>
-				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
-				<string>16.0</string>
-				<key>MACOSX_DEPLOYMENT_TARGET</key>
-				<string>13.0</string>
-				<key>MARKETING_VERSION</key>
-				<string>0.1</string>
-				<key>MTL_ENABLE_DEBUG_INFO</key>
-				<string>INCLUDE_SOURCE</string>
-				<key>MTL_FAST_MATH</key>
-				<string>YES</string>
-				<key>ONLY_ACTIVE_ARCH</key>
-				<string>YES</string>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>com.eigenstates.FreeDJ</string>
-				<key>PRODUCT_NAME</key>
-				<string>$(TARGET_NAME)</string>
-				<key>SUPPORTS_MACCATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_ACTIVE_COMPILATION_CONDITIONS</key>
-				<string>DEBUG</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-Onone</string>
-				<key>SWIFT_VERSION</key>
-				<string>5.0</string>
-				<key>TARGETED_DEVICE_FAMILY</key>
-				<string>1,2</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>68C835B15B254C819B47F702</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>LibraryIndexingView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>6A5155ECEEFA7875CBE9DC88</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>FileBrowserView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>7253224874EDDC4631DE908C</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>CrossfaderView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>729C1C9BE5343C2818436E18</key>
-		<dict>
-			<key>fileRef</key>
-			<string>FDA59AF6361E9C81685A5158</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>7712D6E64BCA9B9BDA72FE9B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>91460AE5A7A9475ADAFE4A3B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>77AC16A8AAD44404B11CEDD3</key>
-		<dict>
-			<key>fileRef</key>
-			<string>9DB033EBC054482A80C94A11</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>78B26F66D50245BD1A127115</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>381D6C0D798F241E64CADFD1</string>
-				<string>7253224874EDDC4631DE908C</string>
-				<string>6A5155ECEEFA7875CBE9DC88</string>
-				<string>91460AE5A7A9475ADAFE4A3B</string>
-				<string>EB9913AFDC72134FE415170B</string>
-				<string>FDA59AF6361E9C81685A5158</string>
-				<string>92A1FC2BD16C6DF94F996BFD</string>
-				<string>2172C6E46CEA3494545E4F54</string>
-				<string>68C835B15B254C819B47F702</string>
-				<string>AE1234567890ABCDEF012345</string>
-				<string>5D40780B93424399AB05D256</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>UI</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>79AEEA651C052C67080175D6</key>
-		<dict>
-			<key>fileRef</key>
-			<string>2172C6E46CEA3494545E4F54</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>7BD00EE9790A53CEBB2EC7B9</key>
-		<dict>
-			<key>fileRef</key>
-			<string>1C8ED450470CEF8A619F77F9</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>7DA2DEA4B36C520298B28711</key>
-		<dict>
-			<key>buildActionMask</key>
-			<string>2147483647</string>
-			<key>files</key>
-			<array>
-				<string>AB6916BDF62D36ABCE513C51</string>
-				<string>5B78D09D71ECE296C2B07295</string>
-				<string>034E88A1465414FA90607F4C</string>
-				<string>A9678E6BC8D0E56D30C4F56C</string>
-				<string>E12935133A7DB30CF79CBB9B</string>
-				<string>4CB2E46980DC415FA4F1CE48</string>
-				<string>DE2604D19C785D1BDE85306B</string>
-				<string>5B9331DAF6E6EA43CCD89337</string>
-				<string>524D1FFD0FFD430B0BBBE3C2</string>
-				<string>E3CEED9A0473543C00E39299</string>
-				<string>A31C2480ACC6D54A10BB4A15</string>
-				<string>A3774769D941D13D275F8053</string>
-				<string>12F3631B067905194F0A465B</string>
-				<string>7712D6E64BCA9B9BDA72FE9B</string>
-				<string>B08BD51CBE3F63A013D8C999</string>
-				<string>0C8CBDEE589C501598D54E67</string>
-				<string>729C1C9BE5343C2818436E18</string>
-				<string>F54A714B6B7923FDF197E007</string>
-				<string>EB05A2D66CFFA10CE84D4A19</string>
-				<string>BE1234567890ABCDEF012345</string>
-				<string>CUE003BUILDF00000000003</string>
-				<string>CUE005BUILDF00000000005</string>
-				<string>AUHLP003BUILDF000000003</string>
-				<string>7A7F396987CA4999AFE9BB39</string>
-				<string>CC19424A33294A4A866054D5</string>
-				<string>99BAA09F7ADB47EEB32360FA</string>
-				<string>653C99A7EAB14E16BD6DFC7D</string>
-			</array>
-			<key>isa</key>
-			<string>PBXSourcesBuildPhase</string>
-			<key>runOnlyForDeploymentPostprocessing</key>
-			<string>0</string>
-		</dict>
-		<key>7DD1D334BD621DC0AB41BA71</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>KeyboardHandler.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>7E7141A01752947D2614A231</key>
-		<dict>
-			<key>fileRef</key>
-			<string>6082AF060E2B041E839A4A4F</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>7F349861BFF1B7EF51C84E66</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>ContentView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>8054E13ECA433C72F0A22997</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ALWAYS_SEARCH_USER_PATHS</key>
-				<string>NO</string>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CLANG_ANALYZER_NONNULL</key>
-				<string>YES</string>
-				<key>CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
-				<string>gnu++14</string>
-				<key>CLANG_CXX_LIBRARY</key>
-				<string>libc++</string>
-				<key>CLANG_ENABLE_MODULES</key>
-				<string>YES</string>
-				<key>CLANG_ENABLE_OBJC_ARC</key>
-				<string>YES</string>
-				<key>CLANG_ENABLE_OBJC_WEAK</key>
-				<string>YES</string>
-				<key>CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING</key>
-				<string>YES</string>
-				<key>CLANG_WARN_BOOL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_COMMA</key>
-				<string>YES</string>
-				<key>CLANG_WARN_CONSTANT_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_DIRECT_OBJC_ISA_USAGE</key>
-				<string>YES_ERROR</string>
-				<key>CLANG_WARN_DOCUMENTATION_COMMENTS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_EMPTY_BODY</key>
-				<string>YES</string>
-				<key>CLANG_WARN_ENUM_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_INFINITE_RECURSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_INT_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_NON_LITERAL_NULL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_LITERAL_CONVERSION</key>
-				<string>YES</string>
-				<key>CLANG_WARN_OBJC_ROOT_CLASS</key>
-				<string>YES_ERROR</string>
-				<key>CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER</key>
-				<string>YES</string>
-				<key>CLANG_WARN_RANGE_LOOP_ANALYSIS</key>
-				<string>YES</string>
-				<key>CLANG_WARN_STRICT_PROTOTYPES</key>
-				<string>YES</string>
-				<key>CLANG_WARN_SUSPICIOUS_MOVE</key>
-				<string>YES</string>
-				<key>CLANG_WARN_UNGUARDED_AVAILABILITY</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>CLANG_WARN_UNREACHABLE_CODE</key>
-				<string>YES</string>
-				<key>CLANG_WARN__DUPLICATE_METHOD_MATCH</key>
-				<string>YES</string>
-				<key>COPY_PHASE_STRIP</key>
-				<string>NO</string>
-				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1</string>
-				<key>DEBUG_INFORMATION_FORMAT</key>
-				<string>dwarf-with-dsym</string>
-				<key>ENABLE_NS_ASSERTIONS</key>
-				<string>NO</string>
-				<key>ENABLE_PREVIEWS</key>
-				<string>YES</string>
-				<key>ENABLE_STRICT_OBJC_MSGSEND</key>
-				<string>YES</string>
-				<key>GCC_C_LANGUAGE_STANDARD</key>
-				<string>gnu11</string>
-				<key>GCC_NO_COMMON_BLOCKS</key>
-				<string>YES</string>
-				<key>GCC_WARN_64_TO_32_BIT_CONVERSION</key>
-				<string>YES</string>
-				<key>GCC_WARN_ABOUT_RETURN_TYPE</key>
-				<string>YES_ERROR</string>
-				<key>GCC_WARN_UNDECLARED_SELECTOR</key>
-				<string>YES</string>
-				<key>GCC_WARN_UNINITIALIZED_AUTOS</key>
-				<string>YES_AGGRESSIVE</string>
-				<key>GCC_WARN_UNUSED_FUNCTION</key>
-				<string>YES</string>
-				<key>GCC_WARN_UNUSED_VARIABLE</key>
-				<string>YES</string>
-				<key>GENERATE_INFOPLIST_FILE</key>
-				<string>YES</string>
-				<key>INFOPLIST_KEY_UILaunchScreen_Generation</key>
-				<string>YES</string>
-				<key>IPHONEOS_DEPLOYMENT_TARGET</key>
-				<string>16.0</string>
-				<key>MACOSX_DEPLOYMENT_TARGET</key>
-				<string>13.0</string>
-				<key>MARKETING_VERSION</key>
-				<string>0.1</string>
-				<key>MTL_ENABLE_DEBUG_INFO</key>
-				<string>NO</string>
-				<key>MTL_FAST_MATH</key>
-				<string>YES</string>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>com.eigenstates.FreeDJ</string>
-				<key>PRODUCT_NAME</key>
-				<string>$(TARGET_NAME)</string>
-				<key>SUPPORTS_MACCATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_COMPILATION_MODE</key>
-				<string>wholemodule</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-O</string>
-				<key>SWIFT_VERSION</key>
-				<string>5.0</string>
-				<key>TARGETED_DEVICE_FAMILY</key>
-				<string>1,2</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>848577CEFABA7993E7E1A6F6</key>
-		<dict>
-			<key>explicitFileType</key>
-			<string>wrapper.application</string>
-			<key>includeInIndex</key>
-			<string>0</string>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>path</key>
-			<string>FreeDJ.app</string>
-			<key>sourceTree</key>
-			<string>BUILT_PRODUCTS_DIR</string>
-		</dict>
-		<key>849926A342533682704275CA</key>
-		<dict>
-			<key>fileRef</key>
-			<string>3BAA056A301BD503FA8D54C5</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>891FFF2F20A9886D4F50749B</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>MIDIInputManager.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>8AAA7C6A8D3F08E5325215ED</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>67F7DEF4DFF58ADABA012F6C</string>
-				<string>8054E13ECA433C72F0A22997</string>
-			</array>
-			<key>defaultConfigurationIsVisible</key>
-			<string>0</string>
-			<key>defaultConfigurationName</key>
-			<string>Debug</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>8D3151D4D997F28B48430CCB</key>
-		<dict>
-			<key>fileRef</key>
-			<string>8CF97B125C0F338029845213</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>9145A679CBAB2BF9F4F37FFB</key>
-		<dict>
-			<key>fileRef</key>
-			<string>6082AF060E2B041E839A4A4F</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>91460AE5A7A9475ADAFE4A3B</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>MasterSectionView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>92A1FC2BD16C6DF94F996BFD</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>WaveformData.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>9DB033EBC054482A80C94A11</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>AudioLibraryIndexer.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>A31C2480ACC6D54A10BB4A15</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7DD1D334BD621DC0AB41BA71</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>A3774769D941D13D275F8053</key>
-		<dict>
-			<key>fileRef</key>
-			<string>1C8ED450470CEF8A619F77F9</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>A73435D4621B0A1E4DF975EC</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>AudioEngine.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>A9678E6BC8D0E56D30C4F56C</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7F349861BFF1B7EF51C84E66</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>AB6916BDF62D36ABCE513C51</key>
-		<dict>
-			<key>fileRef</key>
-			<string>A73435D4621B0A1E4DF975EC</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>AB9ED107D61C82C0612CE1C7</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
-				<key>CODE_SIGN_ENTITLEMENTS</key>
-				<string>FreeDJ/FreeDJ.entitlements</string>
-				<key>CODE_SIGN_IDENTITY</key>
-				<string>iPhone Developer</string>
-				<key>CODE_SIGN_STYLE</key>
-				<string>Automatic</string>
-				<key>INFOPLIST_FILE</key>
-				<string>FreeDJ/Info.plist</string>
-				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
-				<string></string>
-				<key>LD_RUNPATH_SEARCH_PATHS</key>
-				<array>
-					<string>$(inherited)</string>
-					<string>@executable_path/Frameworks</string>
-				</array>
-				<key>PRODUCT_NAME</key>
-				<string>FreeDJ</string>
-				<key>SDKROOT</key>
-				<string>iphoneos</string>
-				<key>SUPPORTS_MAC_CATALYST</key>
-				<string>NO</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>FreeDJ/FreeDJ-Bridging-Header.h</string>
-				<key>TARGETED_DEVICE_FAMILY</key>
-				<string>1,2</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>AC0B1F52B742A94353E07AAD</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>255DC074FABF882776FF3F85</string>
-				<string>7DD1D334BD621DC0AB41BA71</string>
-				<string>891FFF2F20A9886D4F50749B</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>Input</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AD1BC1034484A498B66C3C2A</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>A73435D4621B0A1E4DF975EC</string>
-				<string>E7EB9D0E2FD30B592529F722</string>
-				<string>E7703EF3250A2F9734928C2B</string>
-				<string>66689940EEA32FAA3B596FDB</string>
-				<string>0B05C21F3F8245D3A1CA2E9F</string>
-				<string>9DB033EBC054482A80C94A11</string>
-				<string>CUE001FILEREF00000000001</string>
-				<string>CUE002FILEREF00000000002</string>
-				<string>AUHLP001FILEREF000000001</string>
-				<string>AUHLP002FILEREF000000002</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>Audio</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AE1234567890ABCDEF012345</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>TempoSliderView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AE2948AEBA667B1E72375187</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>026C52655D35F620C9D86F73</string>
-				<string>AB9ED107D61C82C0612CE1C7</string>
-			</array>
-			<key>defaultConfigurationIsVisible</key>
-			<string>0</string>
-			<key>defaultConfigurationName</key>
-			<string>Debug</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>AF77DBC8EA5A1CEA47F2429E</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>wrapper.framework</string>
-			<key>name</key>
-			<string>Accelerate.framework</string>
-			<key>path</key>
-			<string>System/Library/Frameworks/Accelerate.framework</string>
-			<key>sourceTree</key>
-			<string>SDKROOT</string>
-		</dict>
-		<key>AFD9FBA3E8C0F4158A8DE9E1</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>text.plist</string>
-			<key>path</key>
-			<string>Info.plist</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AUHLP001FILEREF000000001</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.c.h</string>
-			<key>path</key>
-			<string>AudioUnitHelper.h</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AUHLP002FILEREF000000002</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.c.objc</string>
-			<key>path</key>
-			<string>AudioUnitHelper.m</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>AUHLP003BUILDF000000003</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AUHLP002FILEREF000000002</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>AUHLP004BUILDF000000004</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AUHLP002FILEREF000000002</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>B082F5454CB4A132D095362D</key>
-		<dict>
-			<key>buildActionMask</key>
-			<string>2147483647</string>
-			<key>files</key>
-			<array>
-				<string>9145A679CBAB2BF9F4F37FFB</string>
-				<string>2BC9216B1B74D7BD5B28F746</string>
-				<string>849926A342533682704275CA</string>
-				<string>D2A6EA5122604C44835F8451</string>
-			</array>
-			<key>isa</key>
-			<string>PBXFrameworksBuildPhase</string>
-			<key>runOnlyForDeploymentPostprocessing</key>
-			<string>0</string>
-		</dict>
-		<key>B08BD51CBE3F63A013D8C999</key>
-		<dict>
-			<key>fileRef</key>
-			<string>EB9913AFDC72134FE415170B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>B86A804B023B99BECCCD3E8E</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>7F349861BFF1B7EF51C84E66</string>
-				<string>5C346824A61046583BDF03E2</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>App</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>BE1234567890ABCDEF012345</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AE1234567890ABCDEF012345</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>BF2B1E2461B813C997EBC021</key>
-		<dict>
-			<key>includeInIndex</key>
-			<string>0</string>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>wrapper.application</string>
-			<key>path</key>
-			<string>FreeDJ.app</string>
-			<key>sourceTree</key>
-			<string>BUILT_PRODUCTS_DIR</string>
-		</dict>
-		<key>BRIDGH001FILEREF000000001</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.c.h</string>
-			<key>path</key>
-			<string>FreeDJ-Bridging-Header.h</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>C328EDFF00A24A6E9B50E676</key>
-		<dict>
-			<key>fileRef</key>
-			<string>381D6C0D798F241E64CADFD1</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CE1234567890ABCDEF012345</key>
-		<dict>
-			<key>fileRef</key>
-			<string>AE1234567890ABCDEF012345</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CUE001FILEREF00000000001</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>CueOutputEngine.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>CUE002FILEREF00000000002</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>AudioDeviceManager.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>CUE003BUILDF00000000003</key>
-		<dict>
-			<key>fileRef</key>
-			<string>CUE001FILEREF00000000001</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CUE004BUILDF00000000004</key>
-		<dict>
-			<key>fileRef</key>
-			<string>CUE001FILEREF00000000001</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CUE005BUILDF00000000005</key>
-		<dict>
-			<key>fileRef</key>
-			<string>CUE002FILEREF00000000002</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>CUE006BUILDF00000000006</key>
-		<dict>
-			<key>fileRef</key>
-			<string>CUE002FILEREF00000000002</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>D2187ECD61B7B405FEAB6153</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>1C8ED450470CEF8A619F77F9</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>path</key>
-			<string>LearnMode</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>D2A6EA5122604C44835F8451</key>
-		<dict>
-			<key>fileRef</key>
-			<string>D6D7DF95855B25E07138C239</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>D3F6E12C9F7DD455E2B6B0A2</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7253224874EDDC4631DE908C</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>D5B6144B4FA3701B9E441B24</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>400FA12238E614054B7FE13C</string>
-				<string>ED1B6F287A6B5EEBB0910655</string>
-				<string>5C34419CBC6DC823B3706E72</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>D6D7DF95855B25E07138C239</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>wrapper.framework</string>
-			<key>name</key>
-			<string>SwiftUI.framework</string>
-			<key>path</key>
-			<string>System/Library/Frameworks/SwiftUI.framework</string>
-			<key>sourceTree</key>
-			<string>SDKROOT</string>
-		</dict>
-		<key>D975EE7AA2E01EC4112FEEFB</key>
-		<dict>
-			<key>buildActionMask</key>
-			<string>2147483647</string>
-			<key>files</key>
-			<array>
-				<string>7E7141A01752947D2614A231</string>
-				<string>189770DE7DEE14EA67B237B9</string>
-				<string>156E53BEBF982CB98C094D21</string>
-				<string>2BD7D029B4903FADEC252814</string>
-			</array>
-			<key>isa</key>
-			<string>PBXFrameworksBuildPhase</string>
-			<key>runOnlyForDeploymentPostprocessing</key>
-			<string>0</string>
-		</dict>
-		<key>DE2604D19C785D1BDE85306B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>66689940EEA32FAA3B596FDB</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>E12935133A7DB30CF79CBB9B</key>
-		<dict>
-			<key>fileRef</key>
-			<string>255DC074FABF882776FF3F85</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>E3CEED9A0473543C00E39299</key>
-		<dict>
-			<key>fileRef</key>
-			<string>5C346824A61046583BDF03E2</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>E7703EF3250A2F9734928C2B</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>DeckController.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>E7EB9D0E2FD30B592529F722</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>BPMAnalyzer.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>EB05A2D66CFFA10CE84D4A19</key>
-		<dict>
-			<key>fileRef</key>
-			<string>2172C6E46CEA3494545E4F54</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>EB9913AFDC72134FE415170B</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>RotaryKnobView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>ED1B6F287A6B5EEBB0910655</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>AF77DBC8EA5A1CEA47F2429E</string>
-				<string>6082AF060E2B041E839A4A4F</string>
-				<string>3BAA056A301BD503FA8D54C5</string>
-				<string>D6D7DF95855B25E07138C239</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>name</key>
-			<string>Frameworks</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>ED37B541856BABDEAA6E7F70</key>
-		<dict>
-			<key>fileRef</key>
-			<string>7DD1D334BD621DC0AB41BA71</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>F54A714B6B7923FDF197E007</key>
-		<dict>
-			<key>fileRef</key>
-			<string>92A1FC2BD16C6DF94F996BFD</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>F6D0724E50268069505D6B67</key>
-		<dict>
-			<key>fileRef</key>
-			<string>E7703EF3250A2F9734928C2B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>F88B7440818766AD9DD7BECC</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>text.plist.entitlements</string>
-			<key>path</key>
-			<string>FreeDJ.entitlements</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>FA2C749637993A024C28AF9A</key>
-		<dict>
-			<key>fileRef</key>
-			<string>255DC074FABF882776FF3F85</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>FB3EBC8930D9A5A28CA00B2F</key>
-		<dict>
-			<key>buildActionMask</key>
-			<string>2147483647</string>
-			<key>files</key>
-			<array>
-				<string>05965F1B0E82C657C475E75F</string>
-				<string>5EEBB4EC660532B0A1139DDE</string>
-				<string>C328EDFF00A24A6E9B50E676</string>
-				<string>4F76504B81BF5E6F2B42651C</string>
-				<string>FA2C749637993A024C28AF9A</string>
-				<string>D3F6E12C9F7DD455E2B6B0A2</string>
-				<string>3A63338CE054AB4DC424B8D9</string>
-				<string>F6D0724E50268069505D6B67</string>
-				<string>43CB372B1116B1AB21EA2142</string>
-				<string>13A315559A8422958B2EF099</string>
-				<string>ED37B541856BABDEAA6E7F70</string>
-				<string>7BD00EE9790A53CEBB2EC7B9</string>
-				<string>0526EE1A878FD29CEC37630E</string>
-				<string>3274E0CF876C7E5F45C30A60</string>
-				<string>FD8719F1A69BEA0405688EE5</string>
-				<string>47B0773391539FC0CB0928C4</string>
-				<string>31BBF7A45BBEBC6263F5647B</string>
-				<string>052CFE02849ACC8DEA484985</string>
-				<string>79AEEA651C052C67080175D6</string>
-				<string>35DF84A00D14435289B22349</string>
-				<string>77AC16A8AAD44404B11CEDD3</string>
-				<string>30C4F8A2E5FB419BAEC7A41B</string>
-				<string>CE1234567890ABCDEF012345</string>
-				<string>CUE004BUILDF00000000004</string>
-				<string>CUE006BUILDF00000000006</string>
-				<string>AUHLP004BUILDF000000004</string>
-				<string>C43EB3C733B1454C9DF7FC18</string>
-				<string>CC8A1583F40E4B84A9A67F87</string>
-				<string>B5764C60BEDD48E2AABCFB2F</string>
-				<string>C415AAFFF44D4119B2D0CCF4</string>
-			</array>
-			<key>isa</key>
-			<string>PBXSourcesBuildPhase</string>
-			<key>runOnlyForDeploymentPostprocessing</key>
-			<string>0</string>
-		</dict>
-		<key>FD8719F1A69BEA0405688EE5</key>
-		<dict>
-			<key>fileRef</key>
-			<string>EB9913AFDC72134FE415170B</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>FDA59AF6361E9C81685A5158</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>VerticalSliderView.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-	</dict>
-	<key>rootObject</key>
-	<string>61A43C16D19E931AE1451049</string>
-</dict>
-</plist>
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		034E88A1465414FA90607F4C /* ChannelStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381D6C0D798F241E64CADFD1 /* ChannelStripView.swift */; };
+		0526EE1A878FD29CEC37630E /* MIDIInputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891FFF2F20A9886D4F50749B /* MIDIInputManager.swift */; };
+		052CFE02849ACC8DEA484985 /* WaveformData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1FC2BD16C6DF94F996BFD /* WaveformData.swift */; };
+		05965F1B0E82C657C475E75F /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73435D4621B0A1E4DF975EC /* AudioEngine.swift */; };
+		0C8CBDEE589C501598D54E67 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519F1BED098295C11D80722A /* SettingsView.swift */; };
+		12F3631B067905194F0A465B /* MIDIInputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891FFF2F20A9886D4F50749B /* MIDIInputManager.swift */; };
+		13A315559A8422958B2EF099 /* FreeDJApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C346824A61046583BDF03E2 /* FreeDJApp.swift */; };
+		156E53BEBF982CB98C094D21 /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3BAA056A301BD503FA8D54C5 /* CoreMIDI.framework */; };
+		189770DE7DEE14EA67B237B9 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF77DBC8EA5A1CEA47F2429E /* Accelerate.framework */; };
+		2BC9216B1B74D7BD5B28F746 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF77DBC8EA5A1CEA47F2429E /* Accelerate.framework */; };
+		2BD7D029B4903FADEC252814 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D6D7DF95855B25E07138C239 /* SwiftUI.framework */; };
+		30C4F8A2E5FB419BAEC7A41B /* LibraryIndexingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C835B15B254C819B47F702 /* LibraryIndexingView.swift */; };
+		31BBF7A45BBEBC6263F5647B /* VerticalSliderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA59AF6361E9C81685A5158 /* VerticalSliderView.swift */; };
+		3274E0CF876C7E5F45C30A60 /* MasterSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91460AE5A7A9475ADAFE4A3B /* MasterSectionView.swift */; };
+		35DF84A00D14435289B22349 /* AudioLibraryIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B05C21F3F8245D3A1CA2E9F /* AudioLibraryIndex.swift */; };
+		3A63338CE054AB4DC424B8D9 /* DeckController+Waveform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66689940EEA32FAA3B596FDB /* DeckController+Waveform.swift */; };
+		43CB372B1116B1AB21EA2142 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A5155ECEEFA7875CBE9DC88 /* FileBrowserView.swift */; };
+		47B0773391539FC0CB0928C4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519F1BED098295C11D80722A /* SettingsView.swift */; };
+		4CB2E46980DC415FA4F1CE48 /* CrossfaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7253224874EDDC4631DE908C /* CrossfaderView.swift */; };
+		4F76504B81BF5E6F2B42651C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F349861BFF1B7EF51C84E66 /* ContentView.swift */; };
+		524D1FFD0FFD430B0BBBE3C2 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A5155ECEEFA7875CBE9DC88 /* FileBrowserView.swift */; };
+		5B78D09D71ECE296C2B07295 /* BPMAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7EB9D0E2FD30B592529F722 /* BPMAnalyzer.swift */; };
+		5B9331DAF6E6EA43CCD89337 /* DeckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7703EF3250A2F9734928C2B /* DeckController.swift */; };
+		5EEBB4EC660532B0A1139DDE /* BPMAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7EB9D0E2FD30B592529F722 /* BPMAnalyzer.swift */; };
+		653C99A7EAB14E16BD6DFC7D /* PlaylistManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D40780B93424399AB05D256 /* PlaylistManagerView.swift */; };
+		729C1C9BE5343C2818436E18 /* VerticalSliderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA59AF6361E9C81685A5158 /* VerticalSliderView.swift */; };
+		7712D6E64BCA9B9BDA72FE9B /* MasterSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91460AE5A7A9475ADAFE4A3B /* MasterSectionView.swift */; };
+		77AC16A8AAD44404B11CEDD3 /* AudioLibraryIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB033EBC054482A80C94A11 /* AudioLibraryIndexer.swift */; };
+		79AEEA651C052C67080175D6 /* WaveformView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2172C6E46CEA3494545E4F54 /* WaveformView.swift */; };
+		7A7F396987CA4999AFE9BB39 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2DA4621F5D4FC8967F7DEC /* Playlist.swift */; };
+		7BD00EE9790A53CEBB2EC7B9 /* LearnModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8ED450470CEF8A619F77F9 /* LearnModeView.swift */; };
+		7E7141A01752947D2614A231 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6082AF060E2B041E839A4A4F /* AVFoundation.framework */; };
+		849926A342533682704275CA /* CoreMIDI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3BAA056A301BD503FA8D54C5 /* CoreMIDI.framework */; };
+		9145A679CBAB2BF9F4F37FFB /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6082AF060E2B041E839A4A4F /* AVFoundation.framework */; };
+		99BAA09F7ADB47EEB32360FA /* PlaylistAutoplayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC36BBAA9ADA4FF1801810B2 /* PlaylistAutoplayController.swift */; };
+		A31C2480ACC6D54A10BB4A15 /* KeyboardHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DD1D334BD621DC0AB41BA71 /* KeyboardHandler.swift */; };
+		A3774769D941D13D275F8053 /* LearnModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8ED450470CEF8A619F77F9 /* LearnModeView.swift */; };
+		A9678E6BC8D0E56D30C4F56C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F349861BFF1B7EF51C84E66 /* ContentView.swift */; };
+		AB6916BDF62D36ABCE513C51 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73435D4621B0A1E4DF975EC /* AudioEngine.swift */; };
+		AUHLP003BUILDF000000003 /* AudioUnitHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = AUHLP002FILEREF000000002 /* AudioUnitHelper.m */; };
+		AUHLP004BUILDF000000004 /* AudioUnitHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = AUHLP002FILEREF000000002 /* AudioUnitHelper.m */; };
+		B08BD51CBE3F63A013D8C999 /* RotaryKnobView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9913AFDC72134FE415170B /* RotaryKnobView.swift */; };
+		B5764C60BEDD48E2AABCFB2F /* PlaylistAutoplayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC36BBAA9ADA4FF1801810B2 /* PlaylistAutoplayController.swift */; };
+		BE1234567890ABCDEF012345 /* TempoSliderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1234567890ABCDEF012345 /* TempoSliderView.swift */; };
+		C328EDFF00A24A6E9B50E676 /* ChannelStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381D6C0D798F241E64CADFD1 /* ChannelStripView.swift */; };
+		C415AAFFF44D4119B2D0CCF4 /* PlaylistManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D40780B93424399AB05D256 /* PlaylistManagerView.swift */; };
+		C43EB3C733B1454C9DF7FC18 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2DA4621F5D4FC8967F7DEC /* Playlist.swift */; };
+		CC19424A33294A4A866054D5 /* PlaylistManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E021211F81BB4C39AECCE9A8 /* PlaylistManager.swift */; };
+		CC8A1583F40E4B84A9A67F87 /* PlaylistManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E021211F81BB4C39AECCE9A8 /* PlaylistManager.swift */; };
+		CE1234567890ABCDEF012345 /* TempoSliderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1234567890ABCDEF012345 /* TempoSliderView.swift */; };
+		CUE003BUILDF00000000003 /* CueOutputEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CUE001FILEREF00000000001 /* CueOutputEngine.swift */; };
+		CUE004BUILDF00000000004 /* CueOutputEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CUE001FILEREF00000000001 /* CueOutputEngine.swift */; };
+		CUE005BUILDF00000000005 /* AudioDeviceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CUE002FILEREF00000000002 /* AudioDeviceManager.swift */; };
+		CUE006BUILDF00000000006 /* AudioDeviceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CUE002FILEREF00000000002 /* AudioDeviceManager.swift */; };
+		D2A6EA5122604C44835F8451 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D6D7DF95855B25E07138C239 /* SwiftUI.framework */; };
+		D3F6E12C9F7DD455E2B6B0A2 /* CrossfaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7253224874EDDC4631DE908C /* CrossfaderView.swift */; };
+		DE2604D19C785D1BDE85306B /* DeckController+Waveform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66689940EEA32FAA3B596FDB /* DeckController+Waveform.swift */; };
+		E12935133A7DB30CF79CBB9B /* ControlMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 255DC074FABF882776FF3F85 /* ControlMapper.swift */; };
+		E3CEED9A0473543C00E39299 /* FreeDJApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C346824A61046583BDF03E2 /* FreeDJApp.swift */; };
+		EB05A2D66CFFA10CE84D4A19 /* WaveformView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2172C6E46CEA3494545E4F54 /* WaveformView.swift */; };
+		ED37B541856BABDEAA6E7F70 /* KeyboardHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DD1D334BD621DC0AB41BA71 /* KeyboardHandler.swift */; };
+		F54A714B6B7923FDF197E007 /* WaveformData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1FC2BD16C6DF94F996BFD /* WaveformData.swift */; };
+		F6D0724E50268069505D6B67 /* DeckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7703EF3250A2F9734928C2B /* DeckController.swift */; };
+		FA2C749637993A024C28AF9A /* ControlMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 255DC074FABF882776FF3F85 /* ControlMapper.swift */; };
+		FD8719F1A69BEA0405688EE5 /* RotaryKnobView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9913AFDC72134FE415170B /* RotaryKnobView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0B05C21F3F8245D3A1CA2E9F /* AudioLibraryIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLibraryIndex.swift; sourceTree = "<group>"; };
+		1C8ED450470CEF8A619F77F9 /* LearnModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnModeView.swift; sourceTree = "<group>"; };
+		2172C6E46CEA3494545E4F54 /* WaveformView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveformView.swift; sourceTree = "<group>"; };
+		255DC074FABF882776FF3F85 /* ControlMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlMapper.swift; sourceTree = "<group>"; };
+		381D6C0D798F241E64CADFD1 /* ChannelStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelStripView.swift; sourceTree = "<group>"; };
+		3BAA056A301BD503FA8D54C5 /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT; };
+		519F1BED098295C11D80722A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		5C346824A61046583BDF03E2 /* FreeDJApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeDJApp.swift; sourceTree = "<group>"; };
+		5D40780B93424399AB05D256 /* PlaylistManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistManagerView.swift; sourceTree = "<group>"; };
+		6082AF060E2B041E839A4A4F /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		66689940EEA32FAA3B596FDB /* DeckController+Waveform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeckController+Waveform.swift"; sourceTree = "<group>"; };
+		68C835B15B254C819B47F702 /* LibraryIndexingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryIndexingView.swift; sourceTree = "<group>"; };
+		6A5155ECEEFA7875CBE9DC88 /* FileBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserView.swift; sourceTree = "<group>"; };
+		7253224874EDDC4631DE908C /* CrossfaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossfaderView.swift; sourceTree = "<group>"; };
+		7DD1D334BD621DC0AB41BA71 /* KeyboardHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardHandler.swift; sourceTree = "<group>"; };
+		7F349861BFF1B7EF51C84E66 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		848577CEFABA7993E7E1A6F6 /* FreeDJ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FreeDJ.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		891FFF2F20A9886D4F50749B /* MIDIInputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIInputManager.swift; sourceTree = "<group>"; };
+		91460AE5A7A9475ADAFE4A3B /* MasterSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterSectionView.swift; sourceTree = "<group>"; };
+		92A1FC2BD16C6DF94F996BFD /* WaveformData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveformData.swift; sourceTree = "<group>"; };
+		9DB033EBC054482A80C94A11 /* AudioLibraryIndexer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLibraryIndexer.swift; sourceTree = "<group>"; };
+		A73435D4621B0A1E4DF975EC /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
+		AC36BBAA9ADA4FF1801810B2 /* PlaylistAutoplayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistAutoplayController.swift; sourceTree = "<group>"; };
+		AE1234567890ABCDEF012345 /* TempoSliderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempoSliderView.swift; sourceTree = "<group>"; };
+		AF77DBC8EA5A1CEA47F2429E /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
+		AFD9FBA3E8C0F4158A8DE9E1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		AUHLP001FILEREF000000001 /* AudioUnitHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioUnitHelper.h; sourceTree = "<group>"; };
+		AUHLP002FILEREF000000002 /* AudioUnitHelper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioUnitHelper.m; sourceTree = "<group>"; };
+		B823F4BA3041186C00C204B3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BF2B1E2461B813C997EBC021 /* FreeDJ.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FreeDJ.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BRIDGH001FILEREF000000001 /* FreeDJ-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "FreeDJ-Bridging-Header.h"; sourceTree = "<group>"; };
+		CUE001FILEREF00000000001 /* CueOutputEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueOutputEngine.swift; sourceTree = "<group>"; };
+		CUE002FILEREF00000000002 /* AudioDeviceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDeviceManager.swift; sourceTree = "<group>"; };
+		D6D7DF95855B25E07138C239 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		E021211F81BB4C39AECCE9A8 /* PlaylistManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistManager.swift; sourceTree = "<group>"; };
+		E7703EF3250A2F9734928C2B /* DeckController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckController.swift; sourceTree = "<group>"; };
+		E7EB9D0E2FD30B592529F722 /* BPMAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BPMAnalyzer.swift; sourceTree = "<group>"; };
+		EB9913AFDC72134FE415170B /* RotaryKnobView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RotaryKnobView.swift; sourceTree = "<group>"; };
+		F88B7440818766AD9DD7BECC /* FreeDJ.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FreeDJ.entitlements; sourceTree = "<group>"; };
+		FB2DA4621F5D4FC8967F7DEC /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playlist.swift; sourceTree = "<group>"; };
+		FDA59AF6361E9C81685A5158 /* VerticalSliderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticalSliderView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B082F5454CB4A132D095362D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9145A679CBAB2BF9F4F37FFB /* AVFoundation.framework in Frameworks */,
+				2BC9216B1B74D7BD5B28F746 /* Accelerate.framework in Frameworks */,
+				849926A342533682704275CA /* CoreMIDI.framework in Frameworks */,
+				D2A6EA5122604C44835F8451 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D975EE7AA2E01EC4112FEEFB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E7141A01752947D2614A231 /* AVFoundation.framework in Frameworks */,
+				189770DE7DEE14EA67B237B9 /* Accelerate.framework in Frameworks */,
+				156E53BEBF982CB98C094D21 /* CoreMIDI.framework in Frameworks */,
+				2BD7D029B4903FADEC252814 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		400FA12238E614054B7FE13C /* FreeDJ */ = {
+			isa = PBXGroup;
+			children = (
+				F88B7440818766AD9DD7BECC /* FreeDJ.entitlements */,
+				AFD9FBA3E8C0F4158A8DE9E1 /* Info.plist */,
+				B86A804B023B99BECCCD3E8E /* App */,
+				AD1BC1034484A498B66C3C2A /* Audio */,
+				AC0B1F52B742A94353E07AAD /* Input */,
+				D2187ECD61B7B405FEAB6153 /* LearnMode */,
+				5AEA3322D27A3E7874D53E38 /* Settings */,
+				78B26F66D50245BD1A127115 /* UI */,
+				785071EDD5234CEFA293C346 /* Playlist */,
+				BRIDGH001FILEREF000000001 /* FreeDJ-Bridging-Header.h */,
+				B823F4BA3041186C00C204B3 /* Assets.xcassets */,
+			);
+			path = FreeDJ;
+			sourceTree = "<group>";
+		};
+		5AEA3322D27A3E7874D53E38 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				519F1BED098295C11D80722A /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		5C34419CBC6DC823B3706E72 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BF2B1E2461B813C997EBC021 /* FreeDJ.app */,
+				848577CEFABA7993E7E1A6F6 /* FreeDJ.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		785071EDD5234CEFA293C346 /* Playlist */ = {
+			isa = PBXGroup;
+			children = (
+				FB2DA4621F5D4FC8967F7DEC /* Playlist.swift */,
+				E021211F81BB4C39AECCE9A8 /* PlaylistManager.swift */,
+				AC36BBAA9ADA4FF1801810B2 /* PlaylistAutoplayController.swift */,
+			);
+			path = Playlist;
+			sourceTree = "<group>";
+		};
+		78B26F66D50245BD1A127115 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				381D6C0D798F241E64CADFD1 /* ChannelStripView.swift */,
+				7253224874EDDC4631DE908C /* CrossfaderView.swift */,
+				6A5155ECEEFA7875CBE9DC88 /* FileBrowserView.swift */,
+				91460AE5A7A9475ADAFE4A3B /* MasterSectionView.swift */,
+				EB9913AFDC72134FE415170B /* RotaryKnobView.swift */,
+				FDA59AF6361E9C81685A5158 /* VerticalSliderView.swift */,
+				92A1FC2BD16C6DF94F996BFD /* WaveformData.swift */,
+				2172C6E46CEA3494545E4F54 /* WaveformView.swift */,
+				68C835B15B254C819B47F702 /* LibraryIndexingView.swift */,
+				AE1234567890ABCDEF012345 /* TempoSliderView.swift */,
+				5D40780B93424399AB05D256 /* PlaylistManagerView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		AC0B1F52B742A94353E07AAD /* Input */ = {
+			isa = PBXGroup;
+			children = (
+				255DC074FABF882776FF3F85 /* ControlMapper.swift */,
+				7DD1D334BD621DC0AB41BA71 /* KeyboardHandler.swift */,
+				891FFF2F20A9886D4F50749B /* MIDIInputManager.swift */,
+			);
+			path = Input;
+			sourceTree = "<group>";
+		};
+		AD1BC1034484A498B66C3C2A /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				A73435D4621B0A1E4DF975EC /* AudioEngine.swift */,
+				E7EB9D0E2FD30B592529F722 /* BPMAnalyzer.swift */,
+				E7703EF3250A2F9734928C2B /* DeckController.swift */,
+				66689940EEA32FAA3B596FDB /* DeckController+Waveform.swift */,
+				0B05C21F3F8245D3A1CA2E9F /* AudioLibraryIndex.swift */,
+				9DB033EBC054482A80C94A11 /* AudioLibraryIndexer.swift */,
+				CUE001FILEREF00000000001 /* CueOutputEngine.swift */,
+				CUE002FILEREF00000000002 /* AudioDeviceManager.swift */,
+				AUHLP001FILEREF000000001 /* AudioUnitHelper.h */,
+				AUHLP002FILEREF000000002 /* AudioUnitHelper.m */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		B86A804B023B99BECCCD3E8E /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7F349861BFF1B7EF51C84E66 /* ContentView.swift */,
+				5C346824A61046583BDF03E2 /* FreeDJApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		D2187ECD61B7B405FEAB6153 /* LearnMode */ = {
+			isa = PBXGroup;
+			children = (
+				1C8ED450470CEF8A619F77F9 /* LearnModeView.swift */,
+			);
+			path = LearnMode;
+			sourceTree = "<group>";
+		};
+		D5B6144B4FA3701B9E441B24 = {
+			isa = PBXGroup;
+			children = (
+				400FA12238E614054B7FE13C /* FreeDJ */,
+				ED1B6F287A6B5EEBB0910655 /* Frameworks */,
+				5C34419CBC6DC823B3706E72 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		ED1B6F287A6B5EEBB0910655 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				AF77DBC8EA5A1CEA47F2429E /* Accelerate.framework */,
+				6082AF060E2B041E839A4A4F /* AVFoundation.framework */,
+				3BAA056A301BD503FA8D54C5 /* CoreMIDI.framework */,
+				D6D7DF95855B25E07138C239 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1342FE5E35645AD4322CA5E4 /* FreeDJ_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE2948AEBA667B1E72375187 /* Build configuration list for PBXNativeTarget "FreeDJ_iOS" */;
+			buildPhases = (
+				FB3EBC8930D9A5A28CA00B2F /* Sources */,
+				D975EE7AA2E01EC4112FEEFB /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FreeDJ_iOS;
+			packageProductDependencies = (
+			);
+			productName = FreeDJ_iOS;
+			productReference = BF2B1E2461B813C997EBC021 /* FreeDJ.app */;
+			productType = "com.apple.product-type.application";
+		};
+		36A280E77EC21EDF0D54C494 /* FreeDJ_macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 654FFE3BE2F050D6324BC239 /* Build configuration list for PBXNativeTarget "FreeDJ_macOS" */;
+			buildPhases = (
+				7DA2DEA4B36C520298B28711 /* Sources */,
+				B082F5454CB4A132D095362D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FreeDJ_macOS;
+			packageProductDependencies = (
+			);
+			productName = FreeDJ_macOS;
+			productReference = 848577CEFABA7993E7E1A6F6 /* FreeDJ.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		61A43C16D19E931AE1451049 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					1342FE5E35645AD4322CA5E4 = {
+						ProvisioningStyle = Automatic;
+					};
+					36A280E77EC21EDF0D54C494 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 8AAA7C6A8D3F08E5325215ED /* Build configuration list for PBXProject "FreeDJ" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D5B6144B4FA3701B9E441B24;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5C34419CBC6DC823B3706E72 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1342FE5E35645AD4322CA5E4 /* FreeDJ_iOS */,
+				36A280E77EC21EDF0D54C494 /* FreeDJ_macOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7DA2DEA4B36C520298B28711 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB6916BDF62D36ABCE513C51 /* AudioEngine.swift in Sources */,
+				5B78D09D71ECE296C2B07295 /* BPMAnalyzer.swift in Sources */,
+				034E88A1465414FA90607F4C /* ChannelStripView.swift in Sources */,
+				A9678E6BC8D0E56D30C4F56C /* ContentView.swift in Sources */,
+				E12935133A7DB30CF79CBB9B /* ControlMapper.swift in Sources */,
+				4CB2E46980DC415FA4F1CE48 /* CrossfaderView.swift in Sources */,
+				DE2604D19C785D1BDE85306B /* DeckController+Waveform.swift in Sources */,
+				5B9331DAF6E6EA43CCD89337 /* DeckController.swift in Sources */,
+				524D1FFD0FFD430B0BBBE3C2 /* FileBrowserView.swift in Sources */,
+				E3CEED9A0473543C00E39299 /* FreeDJApp.swift in Sources */,
+				A31C2480ACC6D54A10BB4A15 /* KeyboardHandler.swift in Sources */,
+				A3774769D941D13D275F8053 /* LearnModeView.swift in Sources */,
+				12F3631B067905194F0A465B /* MIDIInputManager.swift in Sources */,
+				7712D6E64BCA9B9BDA72FE9B /* MasterSectionView.swift in Sources */,
+				B08BD51CBE3F63A013D8C999 /* RotaryKnobView.swift in Sources */,
+				0C8CBDEE589C501598D54E67 /* SettingsView.swift in Sources */,
+				729C1C9BE5343C2818436E18 /* VerticalSliderView.swift in Sources */,
+				F54A714B6B7923FDF197E007 /* WaveformData.swift in Sources */,
+				EB05A2D66CFFA10CE84D4A19 /* WaveformView.swift in Sources */,
+				BE1234567890ABCDEF012345 /* TempoSliderView.swift in Sources */,
+				CUE003BUILDF00000000003 /* CueOutputEngine.swift in Sources */,
+				CUE005BUILDF00000000005 /* AudioDeviceManager.swift in Sources */,
+				AUHLP003BUILDF000000003 /* AudioUnitHelper.m in Sources */,
+				7A7F396987CA4999AFE9BB39 /* Playlist.swift in Sources */,
+				CC19424A33294A4A866054D5 /* PlaylistManager.swift in Sources */,
+				99BAA09F7ADB47EEB32360FA /* PlaylistAutoplayController.swift in Sources */,
+				653C99A7EAB14E16BD6DFC7D /* PlaylistManagerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB3EBC8930D9A5A28CA00B2F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05965F1B0E82C657C475E75F /* AudioEngine.swift in Sources */,
+				5EEBB4EC660532B0A1139DDE /* BPMAnalyzer.swift in Sources */,
+				C328EDFF00A24A6E9B50E676 /* ChannelStripView.swift in Sources */,
+				4F76504B81BF5E6F2B42651C /* ContentView.swift in Sources */,
+				FA2C749637993A024C28AF9A /* ControlMapper.swift in Sources */,
+				D3F6E12C9F7DD455E2B6B0A2 /* CrossfaderView.swift in Sources */,
+				3A63338CE054AB4DC424B8D9 /* DeckController+Waveform.swift in Sources */,
+				F6D0724E50268069505D6B67 /* DeckController.swift in Sources */,
+				43CB372B1116B1AB21EA2142 /* FileBrowserView.swift in Sources */,
+				13A315559A8422958B2EF099 /* FreeDJApp.swift in Sources */,
+				ED37B541856BABDEAA6E7F70 /* KeyboardHandler.swift in Sources */,
+				7BD00EE9790A53CEBB2EC7B9 /* LearnModeView.swift in Sources */,
+				0526EE1A878FD29CEC37630E /* MIDIInputManager.swift in Sources */,
+				3274E0CF876C7E5F45C30A60 /* MasterSectionView.swift in Sources */,
+				FD8719F1A69BEA0405688EE5 /* RotaryKnobView.swift in Sources */,
+				47B0773391539FC0CB0928C4 /* SettingsView.swift in Sources */,
+				31BBF7A45BBEBC6263F5647B /* VerticalSliderView.swift in Sources */,
+				052CFE02849ACC8DEA484985 /* WaveformData.swift in Sources */,
+				79AEEA651C052C67080175D6 /* WaveformView.swift in Sources */,
+				35DF84A00D14435289B22349 /* AudioLibraryIndex.swift in Sources */,
+				77AC16A8AAD44404B11CEDD3 /* AudioLibraryIndexer.swift in Sources */,
+				30C4F8A2E5FB419BAEC7A41B /* LibraryIndexingView.swift in Sources */,
+				CE1234567890ABCDEF012345 /* TempoSliderView.swift in Sources */,
+				CUE004BUILDF00000000004 /* CueOutputEngine.swift in Sources */,
+				CUE006BUILDF00000000006 /* AudioDeviceManager.swift in Sources */,
+				AUHLP004BUILDF000000004 /* AudioUnitHelper.m in Sources */,
+				C43EB3C733B1454C9DF7FC18 /* Playlist.swift in Sources */,
+				CC8A1583F40E4B84A9A67F87 /* PlaylistManager.swift in Sources */,
+				B5764C60BEDD48E2AABCFB2F /* PlaylistAutoplayController.swift in Sources */,
+				C415AAFFF44D4119B2D0CCF4 /* PlaylistManagerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		026C52655D35F620C9D86F73 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FreeDJ/FreeDJ.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = FreeDJ/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = FreeDJ;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_CATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "FreeDJ/FreeDJ-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0BC96520EA544E0F7E131390 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FreeDJ/FreeDJ.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FreeDJ/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_NAME = FreeDJ;
+				SDKROOT = macosx;
+				SUPPORTS_MAC_CATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "FreeDJ/FreeDJ-Bridging-Header.h";
+			};
+			name = Release;
+		};
+		5AED565F6BA4B3BBBF92AD8B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FreeDJ/FreeDJ.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FreeDJ/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_NAME = FreeDJ;
+				SDKROOT = macosx;
+				SUPPORTS_MAC_CATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "FreeDJ/FreeDJ-Bridging-Header.h";
+			};
+			name = Debug;
+		};
+		67F7DEF4DFF58ADABA012F6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eigenstates.FreeDJ;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8054E13ECA433C72F0A22997 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eigenstates.FreeDJ;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AB9ED107D61C82C0612CE1C7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FreeDJ/FreeDJ.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = FreeDJ/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = FreeDJ;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_CATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "FreeDJ/FreeDJ-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		654FFE3BE2F050D6324BC239 /* Build configuration list for PBXNativeTarget "FreeDJ_macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AED565F6BA4B3BBBF92AD8B /* Debug */,
+				0BC96520EA544E0F7E131390 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8AAA7C6A8D3F08E5325215ED /* Build configuration list for PBXProject "FreeDJ" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				67F7DEF4DFF58ADABA012F6C /* Debug */,
+				8054E13ECA433C72F0A22997 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AE2948AEBA667B1E72375187 /* Build configuration list for PBXNativeTarget "FreeDJ_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				026C52655D35F620C9D86F73 /* Debug */,
+				AB9ED107D61C82C0612CE1C7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 61A43C16D19E931AE1451049 /* Project object */;
+}
