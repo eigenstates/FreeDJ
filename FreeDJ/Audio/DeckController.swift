@@ -15,9 +15,10 @@ final class DeckController: ObservableObject {
     let playerNode    = AVAudioPlayerNode()
     let timePitchNode = AVAudioUnitTimePitch()
     let eqNode        = AVAudioUnitEQ(numberOfBands: 3)
+    let faderNode     = AVAudioMixerNode()
     let mixerNode     = AVAudioMixerNode()
 
-    var nodes: [AVAudioNode] { [playerNode, timePitchNode, eqNode, mixerNode] }
+    var nodes: [AVAudioNode] { [playerNode, timePitchNode, eqNode, faderNode, mixerNode] }
 
     // MARK: - Published state
     @Published var fileName: String = "No file loaded"
@@ -26,7 +27,7 @@ final class DeckController: ObservableObject {
         didSet { onCueChanged?(self) }
     }
     @Published var volume: Float = 0.8 {
-        didSet { mixerNode.volume = volume }
+        didSet { faderNode.outputVolume = volume }
     }
     @Published var pan: Float = 0.0 {
         didSet { mixerNode.pan = pan }

@@ -136,11 +136,21 @@
 
 - [x] **MasterSectionView.swift** — Master controls + VU meters
   - Dual VU meters (A & B levels)
-  - 12-segment LED meters with color gradation
+  - Continuous rectangular sample-peak bars on a fixed -48 to +6 dBFS scale: green below -6, yellow from -6 to 0, red at/above 0 dBFS (digital full scale, not a speaker loudness or true-peak measurement)
+  - Fixed expanded display scale: -48 to -24 dB occupies the bottom 15%; -24 to -6 dB gets more travel so lower-half fader changes are visible. Yellow/red positions, measured audio levels, and playback gain are unchanged.
+  - Channel audio measured after EQ and channel volume, before crossfader/cue and master; output metering includes master gain exactly once
+  - Lock-free peak capture preserves brief transients between UI updates; instant attack, 24 dB/s release, and a half-second red indication at full scale
   - Master volume control
   - Real-time level updates (30 fps)
 
 - [x] **DeckController+Waveform.swift** — State management helper
+
+Metering regression checks use silent offline rendering of the actual deck graph:
+```sh
+xcrun clang -c FreeDJ/Audio/AudioUnitHelper.m -o /tmp/FreeDJ-meter-helper.o
+xcrun swiftc -import-objc-header FreeDJ/Audio/AudioUnitHelper.h FreeDJ/Audio/AudioEngine.swift FreeDJ/Audio/DeckController.swift FreeDJ/Audio/DeckController+Waveform.swift FreeDJ/Audio/BPMAnalyzer.swift FreeDJ/Audio/CueOutputEngine.swift FreeDJ/Audio/AudioDeviceManager.swift Tests/MeteringTests.swift /tmp/FreeDJ-meter-helper.o -o /tmp/FreeDJ-meter-tests
+/tmp/FreeDJ-meter-tests
+```
 
 ### Phase 8: Settings & Persistence ✓
 - [x] **SettingsView.swift** — App configuration

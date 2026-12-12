@@ -256,6 +256,58 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
 import AVFoundation
 import Combine
 
+final class AudioPeakMeter {
+    static let minimumDB: Float = -48
+    static let maximumDB: Float = 6
+    static let cautionLevel: Float = (-6 - minimumDB) / (maximumDB - minimumDB)
+    static let clippingLevel: Float = -minimumDB / (maximumDB - minimumDB)
+
+    private let accumulator = FreeDJPeakAccumulatorCreate()
+    private var displayedLevel: Float = 0
+    private var clippingHold: TimeInterval = 0
+
+    deinit { FreeDJPeakAccumulatorDestroy(accumulator) }
+
+    func store(_ buffer: AVAudioPCMBuffer) {
+        guard let data = buffer.floatChannelData else { return }
+        var peak: Float = 0
+        for channel in 0..<Int(buffer.format.channelCount) {
+            for frame in 0..<Int(buffer.frameLength) {
+                peak = max(peak, abs(data[channel][frame]))
+            }
+        }
+        FreeDJPeakAccumulatorStore(accumulator, peak)
+    }
+
+    static func level(forPeak peak: Float) -> Float {
+        guard peak > 0 else { return 0 }
+        return min(1, max(0, (20 * log10(peak) - minimumDB) / (maximumDB - minimumDB)))
+    }
+
+    /// Compress near-silence so the useful -24...-6 dB region has more travel.
+    static func displayPosition(forLevel level: Float) -> Float {
+        let level = min(1, max(0, level))
+        let db = minimumDB + level * (maximumDB - minimumDB)
+        if db < -24 {
+            return (db - minimumDB) / (-24 - minimumDB) * 0.15
+        }
+        if db < -6 {
+            return 0.15 + (db + 24) / 18 * (cautionLevel - 0.15)
+        }
+        return level
+    }
+
+    /// Instant attack, 24 dB/s release, and a half-second full-scale indication.
+    func readLevel(elapsed: TimeInterval) -> Float {
+        let peak = FreeDJPeakAccumulatorTake(accumulator)
+        clippingHold = peak >= 1 ? 0.5 : max(0, clippingHold - elapsed)
+        let measured = Self.level(forPeak: peak)
+        let target = clippingHold > 0 ? max(measured, Self.clippingLevel) : measured
+        displayedLevel = max(target, displayedLevel - Float(elapsed) * 24 / (Self.maximumDB - Self.minimumDB))
+        return displayedLevel
+    }
+}
+
 /// Wraps AVAudioEngine and owns both DeckControllers plus master/cue buses.
 final class AudioEngine: ObservableObject {
 
@@ -275,12 +327,11 @@ final class AudioEngine: ObservableObject {
     @Published var outputLevelB: Float = 0
     @Published var outputLevelMaster: Float = 0
 
-    // Raw peaks written by audio-thread taps, read by main-thread timer.
-    // Float is single-instruction on ARM64; acceptable race for visual metering.
-    private var rawPeakA: Float = 0
-    private var rawPeakB: Float = 0
-    private var rawPeakMaster: Float = 0
+    private let meterA = AudioPeakMeter()
+    private let meterB = AudioPeakMeter()
+    private let masterMeter = AudioPeakMeter()
     private var meterTimer: AnyCancellable?
+    private var lastMeterUpdate: TimeInterval?
 
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
@@ -305,21 +356,18 @@ final class AudioEngine: ObservableObject {
         buildGraph()
         startEngine()
         applyCrossfade()
-        // NOTE: Audio taps on macOS are problematic during initialization.
-        // Real-time metering will be implemented differently in the future.
     }
 
     private func setupMetering() {
-        // Tap eqNode (post-EQ, pre-fader, pre-crossfader).
-        // Callbacks only store a peak float — no main-thread dispatch in the hot path.
-        deckA.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
-            self?.storePeak(buf, dest: &self!.rawPeakA)
+        // Measure the actual post-fader signal, before crossfade/cue and master gain.
+        deckA.faderNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [meterA] buf, _ in
+            meterA.store(buf)
         }
-        deckB.eqNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
-            self?.storePeak(buf, dest: &self!.rawPeakB)
+        deckB.faderNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [meterB] buf, _ in
+            meterB.store(buf)
         }
-        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
-            self?.storePeak(buf, dest: &self!.rawPeakMaster)
+        mainMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [masterMeter] buf, _ in
+            masterMeter.store(buf)
         }
 
         // 30 Hz timer flushes peaks to @Published properties on the main thread.
@@ -330,51 +378,17 @@ final class AudioEngine: ObservableObject {
             .sink { [weak self] _ in self?.flushMeterLevels() }
     }
 
-    /// Called on the audio thread. Computes peak and stores it without dispatching.
-    private func storePeak(_ buffer: AVAudioPCMBuffer, dest: inout Float) {
-        guard let data = buffer.floatChannelData else { return }
-        let channels = Int(buffer.format.channelCount)
-        let frames   = Int(buffer.frameLength)
-        guard channels > 0, frames > 0 else { return }
-        var peak: Float = 0
-        for ch in 0..<channels {
-            for f in 0..<frames { peak = max(peak, abs(data[ch][f])) }
-        }
-        dest = peak
-    }
-
-    /// Called on the main thread at 30 Hz. Reads stored peaks, applies fader
-    /// correction and smoothing, then updates published level properties.
     private func flushMeterLevels() {
-        let normA = Self.toMeterLevel(peak: rawPeakA, fader: deckA.volume)
-        deckA.outputLevel = Self.smooth(normA, current: deckA.outputLevel)
+        let now = ProcessInfo.processInfo.systemUptime
+        let elapsed = lastMeterUpdate.map { now - $0 } ?? 1.0 / 30.0
+        lastMeterUpdate = now
+        deckA.outputLevel = meterA.readLevel(elapsed: elapsed)
         outputLevelA = deckA.outputLevel
 
-        let normB = Self.toMeterLevel(peak: rawPeakB, fader: deckB.volume)
-        deckB.outputLevel = Self.smooth(normB, current: deckB.outputLevel)
+        deckB.outputLevel = meterB.readLevel(elapsed: elapsed)
         outputLevelB = deckB.outputLevel
 
-        let normM = Self.toMeterLevel(peak: rawPeakMaster, fader: mainMixer.outputVolume)
-        outputLevelMaster = Self.smooth(normM, current: outputLevelMaster)
-    }
-
-    /// Converts raw peak + channel fader to 0–1 using a -48…0 dBFS scale.
-    /// Applies standard audio taper to the fader so 50% position ≈ -20 dB,
-    /// matching the feel of a physical DJ mixer channel fader.
-    private static func toMeterLevel(peak: Float, fader: Float) -> Float {
-        // Audio taper: 50% position → -20 dB, 100% → 0 dB, 0% → silence
-        let taperedFader: Float = fader < 0.001 ? 0 : pow(10, (fader - 1.0) * 2.0)
-        let effective = peak * taperedFader
-        guard effective > 0.0001 else { return 0 }
-        let db = 20 * log10(effective)
-        return max(0, min(1, (db + 48) / 48))   // -48…0 dBFS → 0…1
-    }
-
-    /// Fast attack, slow decay smoothing. Snaps to exactly 0 to eliminate phantom pips.
-    private static func smooth(_ target: Float, current: Float) -> Float {
-        let attack: Float = target > current ? 0.9 : 0.15
-        let result = current * (1 - attack) + target * attack
-        return result < 0.01 ? 0 : result                    // snap to 0 near silence
+        outputLevelMaster = masterMeter.readLevel(elapsed: elapsed)
     }
 
     // MARK: - Graph construction
@@ -385,17 +399,20 @@ final class AudioEngine: ObservableObject {
             engine.attach(node)
         }
 
-        connectChain(deckA, format: format)
-        connectChain(deckB, format: format)
+        Self.connectChain(deckA, in: engine, to: mainMixer, format: format)
+        Self.connectChain(deckB, in: engine, to: mainMixer, format: format)
 
         engine.mainMixerNode.outputVolume = masterVolume
     }
 
-    private func connectChain(_ deck: DeckController, format: AVAudioFormat) {
+    static func connectChain(_ deck: DeckController, in engine: AVAudioEngine,
+                             to mainMixer: AVAudioMixerNode, format: AVAudioFormat) {
         engine.connect(deck.playerNode,    to: deck.timePitchNode, format: format)
         engine.connect(deck.timePitchNode, to: deck.eqNode,        format: format)
-        engine.connect(deck.eqNode,        to: deck.mixerNode,     format: format)
+        engine.connect(deck.eqNode,        to: deck.faderNode,     format: format)
+        engine.connect(deck.faderNode,     to: deck.mixerNode,     format: format)
         engine.connect(deck.mixerNode,     to: mainMixer,          format: format)
+        deck.faderNode.outputVolume = deck.volume
     }
 
     /// Silences the deck from the main mix when CUE is active (via applyCrossfade)

@@ -8,4 +8,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 AudioUnit FreeDJGetAudioUnit(AVAudioNode *node);
 
+typedef struct FreeDJPeakAccumulator FreeDJPeakAccumulator;
+FreeDJPeakAccumulator *FreeDJPeakAccumulatorCreate(void);
+void FreeDJPeakAccumulatorDestroy(FreeDJPeakAccumulator *accumulator);
+void FreeDJPeakAccumulatorStore(FreeDJPeakAccumulator *accumulator, float peak);
+float FreeDJPeakAccumulatorTake(FreeDJPeakAccumulator *accumulator);
+
 NS_ASSUME_NONNULL_END

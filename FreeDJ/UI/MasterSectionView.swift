@@ -88,42 +88,39 @@ private struct VUMeterView: View {
     var color: Color
     var compact: Bool = false
 
-    private var segments: Int { compact ? 10 : 17 }
-    private var segmentHeight: CGFloat { compact ? 4 : 6 }
-    private var segmentWidth: CGFloat { compact ? 12 : 16 }
-    private var segmentSpacing: CGFloat { compact ? 1 : 2 }
+    private var meterWidth: CGFloat { compact ? 12 : 16 }
+    private var meterHeight: CGFloat { compact ? 49 : 94 }
     private var labelSize: CGFloat { compact ? 8 : 9 }
+    private var fillPosition: CGFloat { CGFloat(AudioPeakMeter.displayPosition(forLevel: level)) }
 
     var body: some View {
         VStack(alignment: .center, spacing: 4) {
-            // Meter segments
-            VStack(spacing: segmentSpacing) {
-                ForEach((0..<segments).reversed(), id: \.self) { i in
-                    let threshold = Float(i) / Float(segments)
-                    let lit = level > threshold
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(segmentColor(index: i, lit: lit))
-                        .frame(width: segmentWidth, height: segmentHeight)
+            GeometryReader { geometry in
+                ZStack(alignment: .bottom) {
+                    Rectangle().fill(Color.gray.opacity(0.15))
+                    VStack(spacing: 0) {
+                        Color.red.frame(height: geometry.size.height * CGFloat(1 - AudioPeakMeter.clippingLevel))
+                        Color.yellow.frame(height: geometry.size.height * CGFloat(AudioPeakMeter.clippingLevel - AudioPeakMeter.cautionLevel))
+                        Color.green
+                    }
+                    .mask(alignment: .bottom) {
+                        Rectangle()
+                            .frame(height: geometry.size.height * fillPosition)
+                    }
+                    if level >= AudioPeakMeter.clippingLevel {
+                        Rectangle()
+                            .fill(Color.red)
+                            .frame(height: 2)
+                            .offset(y: -geometry.size.height * CGFloat(AudioPeakMeter.clippingLevel))
+                    }
                 }
             }
+            .frame(width: meterWidth, height: meterHeight)
             
-            // Label below
             Text(label)
                 .font(.system(size: labelSize, weight: .bold))
                 .foregroundStyle(.gray)
-                .frame(width: segmentWidth, alignment: .center)
+                .frame(width: meterWidth, alignment: .center)
         }
-    }
-
-    private func segmentColor(index: Int, lit: Bool) -> Color {
-        guard lit else { return Color.gray.opacity(0.15) }
-        // Calibrated to match professional DJ software (Serato/Traktor style):
-        // Scale is -48…0 dBFS across 17 segments.
-        // Red:    segments 15-16  →  -6…0 dBFS   (danger/clip zone)
-        // Yellow: segments 10-14  →  -20…-6 dBFS (working level)
-        // Green:  segments  0-9   →  -48…-20 dBFS (headroom)
-        if index >= 15 { return .red }
-        if index >= 10 { return .yellow }
-        return .green
     }
 }
