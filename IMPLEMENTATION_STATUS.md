@@ -8,7 +8,9 @@
 - Library discovery runs while the app is in use, without blocking Settings. Interrupted discovery resumes from saved entries on the next launch; iOS suspension still applies.
 - Deck loading publishes duration and enables playback before separate BPM/waveform analysis finishes. Analysis uses a separate file handle and cannot overwrite a newer track's state.
 - On iOS, saved-folder access is restored at startup even when the index is complete, so saved playlists can play before opening the file browser.
-- Focused regression checks (no audio output): `xcrun swiftc FreeDJ/Audio/AudioLibraryIndex.swift FreeDJ/Audio/AudioLibraryIndexer.swift FreeDJ/Audio/DeckController.swift FreeDJ/Audio/BPMAnalyzer.swift Tests/DiscoveryFirstTests.swift -o /tmp/FreeDJ-discovery-tests && /tmp/FreeDJ-discovery-tests`.
+- iPhone and iPad transport controls (return to beginning, play/pause, and cue) appear only in the channel strips beneath the fader, tempo, and EQ controls; waveform lanes retain filenames, folder access, and favorites.
+- Automatic playlist generation excludes files with matching names (ignoring extension and case) and durations within one second. Missing durations are read only for same-name candidates, without BPM analysis; the UI generates off the main thread.
+- Focused regression checks (no audio output): `xcrun swiftc FreeDJ/Audio/AudioLibraryIndex.swift FreeDJ/Audio/AudioLibraryIndexer.swift FreeDJ/Audio/DeckController.swift FreeDJ/Audio/BPMAnalyzer.swift FreeDJ/Playlist/Playlist.swift FreeDJ/Playlist/PlaylistManager.swift Tests/DiscoveryFirstTests.swift -o /tmp/FreeDJ-discovery-tests && /tmp/FreeDJ-discovery-tests`.
 
 **Status**: 95% Complete — Core functionality implemented, ready for testing
 **Build**: Clean (macOS arm64 + iOS targets)

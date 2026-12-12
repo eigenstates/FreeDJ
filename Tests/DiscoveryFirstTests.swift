@@ -75,6 +75,57 @@ enum DiscoveryFirstTests {
         precondition(failedResult?.count == 1, "Access failure must retain cached tracks")
         precondition(indexer.errorMessage != nil)
 
+        func track(_ filename: String, duration: TimeInterval?) -> IndexedAudioFile {
+            let url = root.appendingPathComponent(filename)
+            return IndexedAudioFile(id: url.path, path: url.path,
+                                    filename: url.deletingPathExtension().lastPathComponent,
+                                    duration: duration, bpm: nil, dateIndexed: Date())
+        }
+        let duplicateA = track("Same Song.mp3", duration: 180)
+        let duplicateB = track("same song.flac", duration: 181)
+        let longerVersion = track("Same Song.wav", duration: 185)
+        let otherSong = track("Other Song.mp3", duration: 180)
+        let unknownUnique = track("Unique Song.mp3", duration: nil)
+        let candidates = [duplicateA, duplicateB, longerVersion, otherSong, unknownUnique, duplicateA]
+        for _ in 0..<20 {
+            let paths = try PlaylistManager.randomTrackPaths(from: candidates, limit: 20) { _ in
+                preconditionFailure("Known durations and unique names must not require file access")
+            }
+            precondition(paths.count == 4, "Duplicates must be excluded before applying the limit")
+            precondition(Set(paths).count == 4)
+            precondition(paths.contains(duplicateA.path) != paths.contains(duplicateB.path))
+            precondition(paths.contains(longerVersion.path), "Same name with different duration is not a duplicate")
+            precondition(paths.contains(otherSong.path), "Same duration with different name is not a duplicate")
+            precondition(paths.contains(unknownUnique.path))
+            let limited = try PlaylistManager.randomTrackPaths(from: candidates, limit: 3)
+            precondition(limited.count == 3)
+        }
+        let uncached = [track("Uncached.mp3", duration: nil), track("Uncached.flac", duration: nil)]
+        var durationReads = 0
+        let uncachedPaths = try PlaylistManager.randomTrackPaths(from: uncached, limit: 20) { url in
+            durationReads += 1
+            return url.pathExtension == "mp3" ? 180 : 180.8
+        }
+        precondition(uncachedPaths.count == 1)
+        precondition(durationReads == 2, "Uncached same-name durations must be checked")
+        let justOutsideTolerance = [
+            track("Boundary.mp3", duration: 180),
+            track("Boundary.flac", duration: 181.01)
+        ]
+        let boundaryPaths = try PlaylistManager.randomTrackPaths(from: justOutsideTolerance, limit: 20)
+        precondition(boundaryPaths.count == 2, "Differences above one second must remain distinct")
+        enum TestError: Error { case unreadable }
+        do {
+            _ = try PlaylistManager.randomTrackPaths(from: uncached, limit: 20) { _ in
+                throw TestError.unreadable
+            }
+            preconditionFailure("Unreadable durations must surface an error")
+        } catch TestError.unreadable {}
+        do {
+            _ = try PlaylistManager.randomTrackPaths(from: candidates, limit: 0)
+            preconditionFailure("A nonpositive limit must surface an error")
+        } catch PlaylistManager.GenerationError.invalidLimit {}
+
         let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100)!
         buffer.frameLength = 44100
@@ -103,6 +154,6 @@ enum DiscoveryFirstTests {
         precondition(deck.loadedFileURL == audioURL)
         precondition(deck.detectedBPM == 120)
         UserDefaults.standard.removeObject(forKey: "FreeDJ.discoveryPending")
-        print("PASS: progressive discovery, cache round-trip, access failure, and early deck readiness")
+        print("PASS: discovery, legacy cache, access failure, playlist deduplication, and early deck readiness")
     }
 }

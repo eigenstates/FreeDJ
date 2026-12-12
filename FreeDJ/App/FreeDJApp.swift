@@ -371,41 +371,11 @@ private struct IOSMainView: View {
                     }
                 }
 
-            HStack(spacing: 6) {
-                Button(action: { deck.togglePlayPause() }) {
-                    Image(systemName: deck.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .frame(width: 28, height: 24)
-                        .background(deck.isPlaying ? color : Color(white: 0.16))
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-
-                Button(action: { deck.isCueActive.toggle() }) {
-                    Image(systemName: "headphones")
-                        .font(.system(size: 11, weight: .medium))
-                        .frame(width: 28, height: 24)
-                        .background(deck.isCueActive ? color : Color(white: 0.16))
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-
-                Button(action: { deck.rewindToBeginning() }) {
-                    Image(systemName: "backward.end.fill")
-                        .font(.system(size: 11, weight: .medium))
-                        .frame(width: 28, height: 24)
-                        .background(Color(white: 0.16))
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-
-                Spacer()
-
-                Text(deck.fileName)
-                    .lineLimit(1)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.8))
-            }
+            Text(deck.fileName)
+                .lineLimit(1)
+                .font(.system(size: 10))
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

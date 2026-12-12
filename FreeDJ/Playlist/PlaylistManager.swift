@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import AVFoundation
 
 /// Manages all playlists: CRUD, persistence, random generation, and text export.
 /// Playlists are stored as `.fjpl` JSON files in Application Support/FreeDJ/Playlists/.
@@ -65,10 +66,59 @@ final class PlaylistManager: ObservableObject {
 
     // MARK: - Random generator
 
-    /// Creates and saves a playlist of up to `limit` tracks randomly drawn from `library`.
+    enum GenerationError: LocalizedError {
+        case invalidLimit
+        case invalidDuration(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidLimit:
+                return "Enter a positive number of tracks."
+            case .invalidDuration(let filename):
+                return "Unable to determine the duration of \(filename). Check that the file is accessible and try again."
+            }
+        }
+    }
+
+    /// Picks unique paths, excluding same-named recordings within one second of each other.
+    /// May read file headers; call off the main thread when durations are not cached.
+    static func randomTrackPaths(
+        from library: [IndexedAudioFile], limit: Int,
+        durationReader: (URL) throws -> TimeInterval = { url in
+            let file = try AVAudioFile(forReading: url)
+            return Double(file.length) / file.processingFormat.sampleRate
+        }
+    ) throws -> [String] {
+        guard limit > 0 else { throw GenerationError.invalidLimit }
+        let nameCounts = Dictionary(grouping: library, by: { $0.filename.lowercased() })
+            .mapValues(\.count)
+        var selectedDurations: [String: [TimeInterval]] = [:]
+        var seenPaths = Set<String>()
+        var tracks: [String] = []
+        for file in library.shuffled() {
+            let path = file.url.standardizedFileURL.path
+            guard seenPaths.insert(path).inserted else { continue }
+            let name = file.filename.lowercased()
+            if nameCounts[name, default: 0] > 1 {
+                let duration = try file.duration ?? durationReader(file.url)
+                guard duration.isFinite, duration > 0 else {
+                    throw GenerationError.invalidDuration(file.url.lastPathComponent)
+                }
+                if selectedDurations[name, default: []].contains(where: { abs($0 - duration) <= 1 }) {
+                    continue
+                }
+                selectedDurations[name, default: []].append(duration)
+            }
+            tracks.append(file.path)
+            if tracks.count == limit { break }
+        }
+        return tracks
+    }
+
+    /// Creates and saves up to `limit` unique randomly chosen recordings.
     @discardableResult
-    func randomPlaylist(name: String, from library: [IndexedAudioFile], limit: Int) -> Playlist {
-        let tracks = Array(library.shuffled().prefix(limit)).map { $0.path }
+    func randomPlaylist(name: String, from library: [IndexedAudioFile], limit: Int) throws -> Playlist {
+        let tracks = try Self.randomTrackPaths(from: library, limit: limit)
         return create(name: name, tracks: tracks)
     }
 

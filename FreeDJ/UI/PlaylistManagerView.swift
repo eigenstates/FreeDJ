@@ -175,6 +175,8 @@ struct PlaylistEditView: View {
     @State private var showSongPicker = false
     @State private var randomLimit: String = ""
     @State private var didInitialize = false
+    @State private var isGenerating = false
+    @State private var generationError: String?
 
     var body: some View {
         NavigationStack {
@@ -201,9 +203,16 @@ struct PlaylistEditView: View {
                     Button {
                         showRandomOptions = true
                     } label: {
-                        Label("Generate Automatically…", systemImage: "shuffle")
+                        if isGenerating {
+                            HStack {
+                                ProgressView()
+                                Text("Generating Playlist...")
+                            }
+                        } else {
+                            Label("Generate Automatically…", systemImage: "shuffle")
+                        }
                     }
-                    .disabled(library.isEmpty)
+                    .disabled(library.isEmpty || isGenerating)
                 }
 
                 Section("Tracks (\(tracks.count))") {
@@ -245,7 +254,7 @@ struct PlaylistEditView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isGenerating)
                 }
                 #if os(iOS)
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -274,13 +283,38 @@ struct PlaylistEditView: View {
         } message: {
             Text("How many tracks? (Library has \(library.count) files)")
         }
+        .alert("Unable to Generate Playlist", isPresented: Binding(
+            get: { generationError != nil },
+            set: { if !$0 { generationError = nil } }
+        )) {
+            Button("OK") { generationError = nil }
+        } message: {
+            Text(generationError ?? "")
+        }
     }
 
     private func fillRandom() {
-        let limit = Int(randomLimit) ?? 20
+        guard let limit = Int(randomLimit.trimmingCharacters(in: .whitespaces)), limit > 0 else {
+            generationError = PlaylistManager.GenerationError.invalidLimit.localizedDescription
+            return
+        }
         UserDefaults.standard.set(limit, forKey: "FreeDJ.maxRandomPlaylistSize")
-        let newTracks = Array(library.shuffled().prefix(limit)).map { $0.path }
-        tracks = newTracks
+        let availableFiles = library
+        isGenerating = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result {
+                try PlaylistManager.randomTrackPaths(from: availableFiles, limit: limit)
+            }
+            DispatchQueue.main.async {
+                isGenerating = false
+                switch result {
+                case .success(let paths):
+                    tracks = paths
+                case .failure(let error):
+                    generationError = error.localizedDescription
+                }
+            }
+        }
     }
 
     private func save() {
