@@ -504,8 +504,12 @@ struct FileBrowserView: View {
                     if let indexed = libraryIndex.files.first(where: { $0.path == item.path }) {
                         return indexed.duration
                     }
+                    #if os(iOS)
+                    return nil
+                    #else
                     guard let af = try? AVAudioFile(forReading: item) else { return nil }
                     return Double(af.length) / af.processingFormat.sampleRate
+                    #endif
                 }()
                 files.append((item.lastPathComponent, item, false, duration))
             }

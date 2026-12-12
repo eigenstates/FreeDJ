@@ -21,10 +21,15 @@ struct FreeDJApp: App {
     
     @StateObject private var audioEngine = AudioEngine()
     @StateObject private var libraryIndex = AudioLibraryIndex()
+    #if os(iOS)
+    @StateObject private var indexer = AudioLibraryIndexer.shared
+    #else
     @StateObject private var indexer = AudioLibraryIndexer()
+    #endif
     @StateObject private var midiManager = MIDIInputManager()
     
     @State private var showLibraryScanFlow = false
+    @State private var autoIndexRoot: URL?
     
     init() {
         print("🚀 FreeDJApp.init() called...")
@@ -49,9 +54,12 @@ struct FreeDJApp: App {
                 .sheet(isPresented: $showLibraryScanFlow) {
                     LibraryScanFlowView(
                         indexer: indexer,
+                        autoStartRoot: autoIndexRoot,
+                        onDiscovered: { libraryIndex.update(with: $0) },
                         onComplete: { indexedFiles in
                             if let files = indexedFiles {
                                 libraryIndex.update(with: files)
+                                UserDefaults.standard.set(true, forKey: "FreeDJ.libraryIndexed")
                             }
                             showLibraryScanFlow = false
                         }
@@ -101,13 +109,37 @@ struct FreeDJApp: App {
     
     private func checkFirstLaunch() {
         let suppressed = UserDefaults.standard.bool(forKey: "FreeDJ.suppressIndexPrompt")
-        guard !suppressed else { return }
+        #if os(iOS)
+        // Saved playlists need folder access even when the cached index skips discovery.
+        let musicRootManager = IOSMusicRootManager.shared
+        if UserDefaults.standard.bool(forKey: "FreeDJ.discoveryPending") {
+            let root = musicRootManager.musicRootURL
+            indexer.startIndexing(from: root, existing: libraryIndex.files,
+                                 onBatch: { libraryIndex.update(with: $0) }) {
+                libraryIndex.update(with: $0)
+            }
+            return
+        }
+        #endif
         
         // If index already exists, don't show prompt
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("FreeDJ")
         let indexURL = appSupport.appendingPathComponent("AudioIndex.json")
-        guard !FileManager.default.fileExists(atPath: indexURL.path) else { return }
+        guard !FileManager.default.fileExists(atPath: indexURL.path) else {
+            UserDefaults.standard.set(true, forKey: "FreeDJ.libraryIndexed")
+            return
+        }
+
+#if os(iOS)
+        if let savedRoot = musicRootManager.activeURL {
+            autoIndexRoot = savedRoot
+            showLibraryScanFlow = true
+            return
+        }
+#endif
+
+        guard !suppressed else { return }
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             showLibraryScanFlow = true
@@ -190,7 +222,7 @@ private struct IOSMainView: View {
         .sheet(isPresented: $showPlaylistManager) {
             PlaylistManagerView(
                 manager: playlistManager,
-                library: libraryIndex.files,
+                libraryIndex: libraryIndex,
                 onSelect: { pl in
                     showPlaylistManager = false
                     autoplay.activate(playlist: pl)
@@ -198,6 +230,16 @@ private struct IOSMainView: View {
             )
         }
         .onAppear {
+            audioEngine.deckA.cachedBPM = { [weak libraryIndex] url in
+                libraryIndex?.files.first(where: { $0.url.standardizedFileURL == url.standardizedFileURL })?.bpm
+            }
+            audioEngine.deckB.cachedBPM = audioEngine.deckA.cachedBPM
+            audioEngine.deckA.onMetadataLoaded = { [weak libraryIndex] url, duration, bpm in
+                libraryIndex?.updateMetadata(for: url, duration: duration, bpm: bpm)
+            }
+            audioEngine.deckB.onMetadataLoaded = { [weak libraryIndex] url, duration, bpm in
+                libraryIndex?.updateMetadata(for: url, duration: duration, bpm: bpm)
+            }
             midiManager.onCC = { [weak controlMapper, weak audioEngine] channel, cc, value in
                 guard let mapper = controlMapper, let engine = audioEngine else { return }
                 var crossfader = engine.crossfader
@@ -372,10 +414,13 @@ private struct IOSMainView: View {
 // Single sheet that manages prompt → indexing state internally, no dismiss/re-present needed
 struct LibraryScanFlowView: View {
     @ObservedObject var indexer: AudioLibraryIndexer
+    var autoStartRoot: URL? = nil
+    var onDiscovered: (([IndexedAudioFile]) -> Void)? = nil
     var onComplete: ([IndexedAudioFile]?) -> Void
     
     @State private var phase: Phase = .prompt
     @State private var dontShowAgain = false
+    @State private var didAutoStart = false
     
     enum Phase { case prompt, indexing }
     
@@ -390,7 +435,23 @@ struct LibraryScanFlowView: View {
         .frame(width: 480)
         .background(Color(white: 0.1))
         .preferredColorScheme(.dark)
+        #if os(macOS)
         .interactiveDismissDisabled(phase == .indexing && indexer.isIndexing)
+        #endif
+        .onAppear {
+            guard let autoStartRoot, !didAutoStart else { return }
+            didAutoStart = true
+            phase = .indexing
+            #if os(iOS)
+            indexer.startIndexing(from: autoStartRoot, onBatch: onDiscovered) { indexedFiles in
+                onComplete(indexedFiles)
+            }
+            #else
+            indexer.startIndexing(from: autoStartRoot) { indexedFiles in
+                onComplete(indexedFiles)
+            }
+            #endif
+        }
     }
     
     private var promptContent: some View {
@@ -402,11 +463,19 @@ struct LibraryScanFlowView: View {
                 Text("Index Your Music Library")
                     .font(.title2)
                     .fontWeight(.semibold)
+                #if os(iOS)
+                Text("Find songs in your music folder so you can search, create playlists, and start playing without waiting for audio analysis.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 380)
+                #else
                 Text("FreeDJ can scan your Music folder to build a searchable library with BPM and duration metadata.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 380)
+                #endif
             }
             .padding(.top, 32)
             .padding(.horizontal, 32)
@@ -416,8 +485,13 @@ struct LibraryScanFlowView: View {
             
             VStack(alignment: .leading, spacing: 10) {
                 Label("Recursively scans your Music folder", systemImage: "folder.fill")
+                #if os(iOS)
+                Label("Songs become available as they are found", systemImage: "music.note.list")
+                Label("Duration and BPM are read when you load a song", systemImage: "clock")
+                #else
                 Label("Detects BPM from a short audio sample", systemImage: "waveform")
                 Label("Stores duration and file metadata", systemImage: "clock")
+                #endif
                 Label("You can rescan anytime from Settings", systemImage: "arrow.clockwise")
             }
             .font(.callout)
@@ -458,6 +532,15 @@ struct LibraryScanFlowView: View {
     
     private var indexingContent: some View {
         VStack(spacing: 20) {
+            #if os(iOS)
+            Text("Discovering Songs").font(.headline)
+            Text("\(indexer.indexedFiles) songs available")
+                .foregroundStyle(.secondary)
+            Text("Songs become searchable as they are discovered. Audio is analyzed when you load a song.")
+                .font(.caption)
+            Button("Continue Using FreeDJ") { onComplete(nil) }
+                .buttonStyle(.borderedProminent)
+            #else
             Text("Indexing Music Library")
                 .font(.headline)
             
@@ -495,6 +578,7 @@ struct LibraryScanFlowView: View {
             .cornerRadius(6)
             
             Spacer()
+            #endif
         }
         .padding(24)
         .frame(minHeight: 280)
@@ -503,19 +587,22 @@ struct LibraryScanFlowView: View {
     private func startIndexing() {
         phase = .indexing
         let musicURL: URL
-        if let configured = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot") {
-            musicURL = configured
-        } else {
-            #if os(macOS)
-            musicURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
-                ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
-            #else
-            musicURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            #endif
+        #if os(macOS)
+        musicURL = UserDefaults.standard.url(forKey: "FreeDJ.musicRoot")
+            ?? FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
+        #else
+        musicURL = IOSMusicRootManager.shared.musicRootURL
+        #endif
+        #if os(iOS)
+        indexer.startIndexing(from: musicURL, onBatch: onDiscovered) { indexedFiles in
+            onComplete(indexedFiles)
         }
+        #else
         indexer.startIndexing(from: musicURL) { indexedFiles in
             onComplete(indexedFiles)
         }
+        #endif
     }
 }
 

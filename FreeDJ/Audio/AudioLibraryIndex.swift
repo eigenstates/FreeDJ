@@ -4,7 +4,7 @@ struct IndexedAudioFile: Codable, Identifiable {
     let id: String  
     let path: String
     let filename: String
-    let duration: TimeInterval
+    var duration: TimeInterval?
     var bpm: Double?
     let dateIndexed: Date
     
@@ -16,15 +16,18 @@ struct IndexedAudioFile: Codable, Identifiable {
 class AudioLibraryIndex: ObservableObject {
     @Published var files: [IndexedAudioFile] = []
     @Published var isLoaded = false
+    private let storageURL: URL?
     
     private var indexURL: URL {
+        if let storageURL { return storageURL }
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("FreeDJ", isDirectory: true)
         try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
         return appSupport.appendingPathComponent("AudioIndex.json")
     }
     
-    init() {
+    init(storageURL: URL? = nil) {
+        self.storageURL = storageURL
         load()
     }
     
@@ -64,7 +67,25 @@ class AudioLibraryIndex: ObservableObject {
     }
     
     func update(with files: [IndexedAudioFile]) {
-        self.files = files
+        let cached = Dictionary(self.files.map { ($0.path, $0) },
+                                uniquingKeysWith: { first, _ in first })
+        self.files = files.map { file in
+            var result = file
+            result.duration = cached[file.path]?.duration ?? file.duration
+            result.bpm = cached[file.path]?.bpm ?? file.bpm
+            return result
+        }
+        save()
+    }
+
+    func updateMetadata(for url: URL, duration: TimeInterval, bpm: Double?) {
+        guard let index = files.firstIndex(where: {
+            $0.url.standardizedFileURL.path == url.standardizedFileURL.path
+        }) else { return }
+        let updatedBPM = bpm ?? files[index].bpm
+        guard files[index].duration != duration || files[index].bpm != updatedBPM else { return }
+        files[index].duration = duration
+        files[index].bpm = updatedBPM
         save()
     }
     
@@ -101,37 +122,61 @@ final class IOSMusicRootManager {
 
     /// Call this when the user picks a new folder from the document picker.
     /// The URL must be the one returned by `.fileImporter` / `UIDocumentPickerViewController`.
-    func setMusicRoot(_ url: URL) {
+    func setMusicRoot(_ url: URL) throws {
+        let bookmark = try url.bookmarkData(options: .minimalBookmark,
+                                            includingResourceValuesForKeys: nil,
+                                            relativeTo: nil)
         stopAccess()
         let started = url.startAccessingSecurityScopedResource()
-        if let data = try? url.bookmarkData(options: .minimalBookmark,
-                                             includingResourceValuesForKeys: nil,
-                                             relativeTo: nil) {
-            UserDefaults.standard.set(data, forKey: Self.bookmarkKey)
-        }
+        UserDefaults.standard.set(bookmark, forKey: Self.bookmarkKey)
         UserDefaults.standard.set(url, forKey: Self.urlKey)
         activeURL = url
         accessStarted = started
     }
 
+    func isSameMusicRoot(as url: URL) -> Bool {
+        guard let activeURL else { return false }
+        return activeURL.standardizedFileURL.resolvingSymlinksInPath().path
+            == url.standardizedFileURL.resolvingSymlinksInPath().path
+    }
+
     /// Re-establishes access after an app relaunch using the stored bookmark.
     private func restoreAccess() {
-        guard let data = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return }
-        var stale = false
-        guard let url = try? URL(resolvingBookmarkData: data,
-                                  options: .withoutUI,
-                                  relativeTo: nil,
-                                  bookmarkDataIsStale: &stale) else { return }
-        let started = url.startAccessingSecurityScopedResource()
-        activeURL = url
-        accessStarted = started
-        if stale {
-            // Refresh the bookmark while we have access
-            if let refreshed = try? url.bookmarkData(options: .minimalBookmark,
-                                                      includingResourceValuesForKeys: nil,
-                                                      relativeTo: nil) {
-                UserDefaults.standard.set(refreshed, forKey: Self.bookmarkKey)
+        if let data = UserDefaults.standard.data(forKey: Self.bookmarkKey) {
+            var stale = false
+            let url: URL
+            do {
+                url = try URL(resolvingBookmarkData: data,
+                              options: .withoutUI,
+                              relativeTo: nil,
+                              bookmarkDataIsStale: &stale)
+            } catch {
+                print("Error restoring music folder bookmark: \(error)")
+                if let fallbackURL = UserDefaults.standard.url(forKey: Self.urlKey) {
+                    activeURL = fallbackURL
+                    accessStarted = fallbackURL.startAccessingSecurityScopedResource()
+                }
+                return
             }
+
+            activeURL = url
+            accessStarted = url.startAccessingSecurityScopedResource()
+            if stale {
+                do {
+                    let refreshed = try url.bookmarkData(options: .minimalBookmark,
+                                                         includingResourceValuesForKeys: nil,
+                                                         relativeTo: nil)
+                    UserDefaults.standard.set(refreshed, forKey: Self.bookmarkKey)
+                } catch {
+                    print("Error refreshing music folder bookmark: \(error)")
+                }
+            }
+            return
+        }
+
+        if let url = UserDefaults.standard.url(forKey: Self.urlKey) {
+            activeURL = url
+            accessStarted = url.startAccessingSecurityScopedResource()
         }
     }
 

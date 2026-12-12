@@ -6,7 +6,7 @@ struct IndexedAudioFile: Codable, Identifiable {
     let id: String  
     let path: String
     let filename: String
-    let duration: TimeInterval
+    let duration: TimeInterval?
     var bpm: Double?
     let dateIndexed: Date
     

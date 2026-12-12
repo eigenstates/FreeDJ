@@ -25,32 +25,38 @@ struct MasterSectionView: View {
     var body: some View {
         VStack(spacing: compact ? 8 : 16) {
             // Master volume + AUTO button
-            HStack(spacing: compact ? 4 : 6) {
-                Spacer()
-                VStack(spacing: compact ? 2 : 4) {
-                    VerticalSliderView(value: $audioEngine.masterVolume, color: .white)
-                        .frame(width: compact ? 22 : 30, height: compact ? 44 : 60)
-                    Text("MASTER")
-                        .font(.system(size: compact ? 8 : 9, weight: .semibold))
-                        .foregroundStyle(.gray)
-                    // AUTO button — squeezed below MASTER label, no layout change elsewhere
-                    Button {
-                        if autoplay.isActive { autoplay.deactivate() } else { onAutoplayTap?() }
-                    } label: {
-                        Text(autoplay.isActive ? "■ AUTO" : "▶▶ AUTO")
-                            .font(.system(size: compact ? 7 : 8, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(autoplay.isActive ? .green : .gray)
-                            .padding(.horizontal, compact ? 4 : 5)
-                            .padding(.vertical, compact ? 2 : 3)
-                            .background(RoundedRectangle(cornerRadius: 3)
-                                .fill(autoplay.isActive ? Color.green.opacity(0.15) : Color(white: 0.12)))
-                            .overlay(RoundedRectangle(cornerRadius: 3)
-                                .stroke(autoplay.isActive ? Color.green.opacity(0.6) : Color(white: 0.25), lineWidth: 1))
+            VStack(spacing: compact ? 2 : 4) {
+                VerticalSliderView(value: $audioEngine.masterVolume, color: .white)
+                    .frame(width: compact ? 22 : 30, height: compact ? 44 : 60)
+                Text("MASTER")
+                    .font(.system(size: compact ? 8 : 9, weight: .semibold))
+                    .foregroundStyle(.gray)
+                Button {
+                    if autoplay.isActive { autoplay.deactivate() } else { onAutoplayTap?() }
+                } label: {
+                    HStack(spacing: compact ? 0 : 3) {
+                        Image(systemName: "music.note.list")
+                            .font(.system(size: compact ? 13 : 10, weight: .semibold))
+                        if !compact {
+                            Text("AUTO")
+                                .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .foregroundStyle(autoplay.isActive ? .green : .gray)
+                    .padding(.horizontal, compact ? 4 : 5)
+                    .padding(.vertical, compact ? 2 : 3)
+                    .background(RoundedRectangle(cornerRadius: 3)
+                        .fill(autoplay.isActive ? Color.green.opacity(0.15) : Color(white: 0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 3)
+                        .stroke(autoplay.isActive ? Color.green.opacity(0.6) : Color(white: 0.25), lineWidth: 1))
                 }
-                Spacer()
+                .accessibilityLabel(autoplay.isActive
+                                    ? "Stop automatic playlist playback"
+                                    : "Choose a playlist for automatic playback")
+                .buttonStyle(.plain)
             }
+            .frame(maxWidth: .infinity)
             .padding(.bottom, compact ? 10 : 40)
 
             // VU Meters at bottom

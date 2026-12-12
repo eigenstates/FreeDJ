@@ -3,7 +3,7 @@ import SwiftUI
 /// Full playlist CRUD UI: list, create, edit, delete, random generate, export.
 struct PlaylistManagerView: View {
     @ObservedObject var manager: PlaylistManager
-    var library: [IndexedAudioFile]
+    @ObservedObject var libraryIndex: AudioLibraryIndex
     var onSelect: ((Playlist) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
@@ -62,14 +62,14 @@ struct PlaylistManagerView: View {
         .sheet(isPresented: $showCreate) {
             PlaylistEditView(
                 manager: manager,
-                library: library,
+                libraryIndex: libraryIndex,
                 playlist: nil
             )
         }
         .sheet(item: $editingPlaylist) { playlist in
             PlaylistEditView(
                 manager: manager,
-                library: library,
+                libraryIndex: libraryIndex,
                 playlist: playlist
             )
         }
@@ -165,13 +165,16 @@ struct PlaylistManagerView: View {
 struct PlaylistEditView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var manager: PlaylistManager
-    var library: [IndexedAudioFile]
+    @ObservedObject var libraryIndex: AudioLibraryIndex
+    private var library: [IndexedAudioFile] { libraryIndex.files }
     var playlist: Playlist?        // nil = creating new
 
     @State private var name: String = ""
     @State private var tracks: [String] = []
     @State private var showRandomOptions = false
+    @State private var showSongPicker = false
     @State private var randomLimit: String = ""
+    @State private var didInitialize = false
 
     var body: some View {
         NavigationStack {
@@ -180,15 +183,27 @@ struct PlaylistEditView: View {
                     TextField("Playlist name", text: $name)
                 }
 
-                Section {
+                Section("Add Songs") {
+                    Button {
+                        showSongPicker = true
+                    } label: {
+                        Label("Select Songs…", systemImage: "music.note.list")
+                    }
+                    .disabled(library.isEmpty)
+                    if library.isEmpty {
+                        Text("Choose a music folder in Settings to find songs.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Generate") {
                     Button {
                         showRandomOptions = true
                     } label: {
-                        Label("Fill randomly from library…", systemImage: "shuffle")
+                        Label("Generate Automatically…", systemImage: "shuffle")
                     }
                     .disabled(library.isEmpty)
-                } header: {
-                    Text("Generate")
                 }
 
                 Section("Tracks (\(tracks.count))") {
@@ -239,7 +254,12 @@ struct PlaylistEditView: View {
                 #endif
             }
         }
+        .sheet(isPresented: $showSongPicker) {
+            PlaylistTrackPickerView(libraryIndex: libraryIndex, tracks: $tracks)
+        }
         .onAppear {
+            guard !didInitialize else { return }
+            didInitialize = true
             name = playlist?.name ?? ""
             tracks = playlist?.tracks ?? []
             randomLimit = "\(UserDefaults.standard.integer(forKey: "FreeDJ.maxRandomPlaylistSize").nonZero ?? 20)"
@@ -273,6 +293,65 @@ struct PlaylistEditView: View {
             manager.create(name: trimmedName, tracks: tracks)
         }
         dismiss()
+    }
+}
+
+private struct PlaylistTrackPickerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var libraryIndex: AudioLibraryIndex
+    @Binding var tracks: [String]
+    @State private var searchText = ""
+
+    private var filteredFiles: [IndexedAudioFile] {
+        let library = libraryIndex.files
+        let files = searchText.isEmpty
+            ? library
+            : library.filter { $0.filename.localizedCaseInsensitiveContains(searchText) }
+        return files.sorted {
+            $0.filename.localizedCaseInsensitiveCompare($1.filename) == .orderedAscending
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(filteredFiles) { file in
+                let isSelected = tracks.contains(file.path)
+                Button {
+                    toggle(file.path)
+                } label: {
+                    HStack {
+                        Text(file.filename)
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .searchable(text: $searchText, prompt: "Search songs")
+            .navigationTitle("Select Songs")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func toggle(_ path: String) {
+        if let index = tracks.firstIndex(of: path) {
+            tracks.remove(at: index)
+        } else {
+            tracks.append(path)
+        }
     }
 }
 

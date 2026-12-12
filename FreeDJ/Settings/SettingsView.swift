@@ -80,7 +80,11 @@ struct SettingsView: View {
     let midiManager: MIDIInputManager
     @ObservedObject var audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
+    #if os(iOS)
+    @StateObject private var indexer = AudioLibraryIndexer.shared
+    #else
     @StateObject private var indexer = AudioLibraryIndexer()
+    #endif
 #if os(macOS)
     @ObservedObject private var deviceManager = AudioDeviceManager.shared
 #endif
@@ -94,6 +98,7 @@ struct SettingsView: View {
     @AppStorage("FreeDJ.maxRandomPlaylistSize") private var maxRandomSize: Int = 20
 #if os(iOS)
     @State private var showFolderPicker = false
+    @State private var folderPickerError: String?
 #endif
 
     var body: some View {
@@ -197,10 +202,11 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Button("Choose…") { showFolderPicker = true }
+                            .disabled(indexer.isIndexing)
                     }
 
                     HStack {
-                        Text("Indexed Files")
+                        Text("Available Songs")
                         Spacer()
                         Text("\(libraryIndex.files.count)")
                             .foregroundStyle(.cyan)
@@ -214,10 +220,18 @@ struct SettingsView: View {
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            Text(indexer.isIndexing ? "Rescanning..." : "Rescan Library")
+                            Text(indexer.isIndexing ? "Discovering..." : "Refresh Library")
                         }
                     }
                     .disabled(indexer.isIndexing)
+                    if indexer.isIndexing {
+                        Text("\(indexer.indexedFiles) songs discovered. You can keep using the app.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let error = indexer.errorMessage {
+                        Text(error).foregroundStyle(.red)
+                    }
                 }
 #endif
                 Section("Controls") {
@@ -286,20 +300,41 @@ struct SettingsView: View {
         .frame(minWidth: 400, minHeight: 300)
 #endif
 #if os(iOS)
+        .alert("Unable to Choose Music Folder", isPresented: Binding(
+            get: { folderPickerError != nil },
+            set: { if !$0 { folderPickerError = nil } }
+        )) {
+            Button("OK") { folderPickerError = nil }
+        } message: {
+            Text(folderPickerError ?? "An unknown error occurred.")
+        }
         .fileImporter(
             isPresented: $showFolderPicker,
             allowedContentTypes: [.folder]
         ) { result in
-            if case .success(let url) = result {
-                IOSMusicRootManager.shared.setMusicRoot(url)
-                startRescan()
+            switch result {
+            case .success(let url):
+                let rootManager = IOSMusicRootManager.shared
+                let isSameRoot = rootManager.isSameMusicRoot(as: url)
+                do {
+                    try rootManager.setMusicRoot(url)
+                    if !isSameRoot || libraryIndex.files.isEmpty {
+                        startRescan()
+                    }
+                } catch {
+                    folderPickerError = error.localizedDescription
+                }
+            case .failure(let error):
+                folderPickerError = error.localizedDescription
             }
         }
 #endif
     }
     
     private func startRescan() {
+        #if os(macOS)
         showIndexing = true
+        #endif
         let musicURL: URL
         #if os(iOS)
         musicURL = IOSMusicRootManager.shared.musicRootURL
@@ -311,10 +346,19 @@ struct SettingsView: View {
                 ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music")
         }
         #endif
+        #if os(iOS)
+        indexer.startIndexing(from: musicURL, existing: libraryIndex.files,
+                             onBatch: { libraryIndex.update(with: $0) }) { indexedFiles in
+            libraryIndex.update(with: indexedFiles)
+            UserDefaults.standard.set(true, forKey: "FreeDJ.libraryIndexed")
+        }
+        #else
         indexer.startIndexing(from: musicURL, existing: libraryIndex.files) { indexedFiles in
             libraryIndex.update(with: indexedFiles)
+            UserDefaults.standard.set(true, forKey: "FreeDJ.libraryIndexed")
             showIndexing = false
         }
+        #endif
     }
 
     private var appVersion: String {

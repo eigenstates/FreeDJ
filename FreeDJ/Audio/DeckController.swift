@@ -58,9 +58,14 @@ final class DeckController: ObservableObject {
     var pausedPosition: AVAudioFramePosition = 0
     var sampleRate: Double = 44100
     private var playbackGeneration: Int = 0
+    private var loadGeneration = UUID()
+    private let analysisQueue = DispatchQueue(label: "FreeDJ.deckAnalysis", qos: .utility)
+    private var analysisWork: DispatchWorkItem?
 
     /// Callbacks set by AudioEngine
     var onCueChanged: ((DeckController) -> Void)?
+    var onMetadataLoaded: ((URL, TimeInterval, Double?) -> Void)?
+    var cachedBPM: ((URL) -> Double?)?
     var audioEngine: AVAudioEngine?
 
     // MARK: - Init
@@ -92,7 +97,17 @@ final class DeckController: ObservableObject {
 
     // MARK: - File Loading
     func load(url: URL, knownBPM: Double? = nil) {
+        let knownBPM = knownBPM ?? cachedBPM?(url)
+        analysisWork?.cancel()
         pause()
+        playerNode.stop()
+        playbackGeneration += 1
+        let generation = UUID()
+        loadGeneration = generation
+        audioFile = nil
+        loadedFileURL = nil
+        duration = 0
+        detectedBPM = knownBPM
         pausedPosition = 0
         currentPosition = 0
         isLoading = true
@@ -107,13 +122,44 @@ final class DeckController: ObservableObject {
                 let nativeFormat = file.processingFormat
                 let totalFrames = file.length
                 let fileDuration = Double(totalFrames) / nativeFormat.sampleRate
+                DispatchQueue.main.async {
+                    guard self.loadGeneration == generation else { return }
+                    self.audioFile = file
+                    self.loadedFileURL = url
+                    self.sampleRate = nativeFormat.sampleRate
+                    self.duration = fileDuration
+                    self.isLoading = false
+                    self.onMetadataLoaded?(url, fileDuration, knownBPM)
+                    let analysis = DispatchWorkItem { [weak self] in
+                        self?.analyze(url: url, knownBPM: knownBPM, generation: generation)
+                    }
+                    self.analysisWork = analysis
+                    self.analysisQueue.async(execute: analysis)
+                }
+            } catch {
+                log.error("[\(url.lastPathComponent)] load failed: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    guard self.loadGeneration == generation else { return }
+                    self.fileName = "No file loaded"
+                    self.isLoading = false
+                }
+            }
+        }
+    }
+
+    private func analyze(url: URL, knownBPM: Double?, generation: UUID) {
+            do {
+                // Analysis must not seek the AVAudioFile used by the player.
+                let file = try AVAudioFile(forReading: url)
+                let nativeFormat = file.processingFormat
+                let totalFrames = file.length
+                let fileDuration = Double(totalFrames) / nativeFormat.sampleRate
 
                 guard let floatFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32,
                                                        sampleRate: nativeFormat.sampleRate,
                                                        channels: nativeFormat.channelCount,
                                                        interleaved: false) else {
                     log.error("[\(url.lastPathComponent)] AVAudioFormat creation failed – sr=\(nativeFormat.sampleRate) ch=\(nativeFormat.channelCount)")
-                    DispatchQueue.main.async { self.isLoading = false }
                     return
                 }
 
@@ -128,11 +174,17 @@ final class DeckController: ObservableObject {
                                       totalFrames - AVAudioFramePosition(bpmFrames))
                     file.framePosition = max(0, bpmStart)
                     if let bpmBuf = AVAudioPCMBuffer(pcmFormat: floatFormat, frameCapacity: bpmFrames) {
-                        try? file.read(into: bpmBuf, frameCount: bpmFrames)
+                        try file.read(into: bpmBuf, frameCount: bpmFrames)
                         bpm = BPMAnalyzer.analyze(buffer: bpmBuf)
                     } else {
                         bpm = nil
                     }
+                }
+
+                DispatchQueue.main.async {
+                    guard self.loadGeneration == generation else { return }
+                    self.detectedBPM = bpm
+                    self.onMetadataLoaded?(url, self.duration, bpm)
                 }
 
                 // --- Waveform peaks via AVAssetReader ---
@@ -205,27 +257,16 @@ final class DeckController: ObservableObject {
                     log.error("[\(url.lastPathComponent)] AVAssetReader init failed — no audio track or reader unavailable")
                 }
 
-                // Rewind so scheduleSegment/seekTo work from the start
-                file.framePosition = 0
-
                 log.info("[\(url.lastPathComponent)] loaded – \(String(format: "%.1f", fileDuration))s sr=\(nativeFormat.sampleRate) bpm=\(bpm.map { String(format: "%.0f", $0) } ?? "nil") peakMax=\(peaks.max() ?? 0)")
                 DispatchQueue.main.async {
-                    self.audioFile      = file
-                    self.loadedFileURL  = url
-                    self.sampleRate     = nativeFormat.sampleRate
-                    self.duration       = fileDuration
+                    guard self.loadGeneration == generation else { return }
                     self.detectedBPM    = bpm
                     self.waveformPeaks  = peaks
-                    self.isLoading      = false
+                    self.onMetadataLoaded?(url, self.duration, bpm)
                 }
             } catch {
-                log.error("[\(url.lastPathComponent)] load failed: \(error.localizedDescription)")
-                DispatchQueue.main.async {
-                    self.fileName  = "No file loaded"
-                    self.isLoading = false
-                }
+                log.error("[\(url.lastPathComponent)] analysis failed: \(error.localizedDescription)")
             }
-        }
     }
 
     // MARK: - Transport

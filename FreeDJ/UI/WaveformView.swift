@@ -27,7 +27,7 @@ struct WaveformView: View {
                                 .truncationMode(.middle)
                                 .padding(.horizontal, 12)
                         }
-                    } else if data.isProcessingWaveform {
+                    } else if deck.loadedFileURL != nil && data.isProcessingWaveform {
                         VStack(spacing: 6) {
                             ProgressView()
                                 .scaleEffect(0.8)
@@ -50,26 +50,21 @@ struct WaveformView: View {
                         }
                         .gesture(playheadDrag(in: geo.size))
                         
-                        // Time overlays
-                        HStack {
-                            // Elapsed time (left)
-                            Text(formatTime(deck.currentPosition))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white.opacity(0.85))
-                                .padding(.leading, 8)
-                                .padding(.bottom, 4)
-                            
-                            Spacer()
-                            
-                            // Time remaining (right)
-                            let remaining = max(0, deck.duration - deck.currentPosition)
-                            Text("-\(formatTime(remaining))")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white.opacity(0.85))
-                                .padding(.trailing, 8)
-                                .padding(.bottom, 4)
-                        }
                     }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if deck.duration > 0 {
+                    HStack {
+                        Text(formatTime(deck.currentPosition))
+                        Spacer()
+                        Text("-\(formatTime(max(0, deck.duration - deck.currentPosition)))")
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 4)
+                    .allowsHitTesting(false)
                 }
             }
         }

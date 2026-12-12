@@ -120,7 +120,7 @@ struct ContentView: View {
             case .playlists:
                 PlaylistManagerView(
                     manager: playlistManager,
-                    library: libraryIndex.files,
+                    libraryIndex: libraryIndex,
                     onSelect: { pl in
                         activeSheet = nil
                         autoplay.activate(playlist: pl)

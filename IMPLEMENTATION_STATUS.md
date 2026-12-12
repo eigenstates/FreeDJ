@@ -1,6 +1,15 @@
 # FreeDJ Implementation Status — 2026-07-20
 
 ## Overview
+
+### iOS discovery-first library loading
+- Folder scanning publishes and saves discovered songs in batches, without decoding audio for BPM or duration.
+- Discovered songs can be searched and added to playlists immediately; unknown metadata stays blank until a deck loads the track.
+- Library discovery runs while the app is in use, without blocking Settings. Interrupted discovery resumes from saved entries on the next launch; iOS suspension still applies.
+- Deck loading publishes duration and enables playback before separate BPM/waveform analysis finishes. Analysis uses a separate file handle and cannot overwrite a newer track's state.
+- On iOS, saved-folder access is restored at startup even when the index is complete, so saved playlists can play before opening the file browser.
+- Focused regression checks (no audio output): `xcrun swiftc FreeDJ/Audio/AudioLibraryIndex.swift FreeDJ/Audio/AudioLibraryIndexer.swift FreeDJ/Audio/DeckController.swift FreeDJ/Audio/BPMAnalyzer.swift Tests/DiscoveryFirstTests.swift -o /tmp/FreeDJ-discovery-tests && /tmp/FreeDJ-discovery-tests`.
+
 **Status**: 95% Complete — Core functionality implemented, ready for testing
 **Build**: Clean (macOS arm64 + iOS targets)
 **Git**: Local repository initialized with 2 commits

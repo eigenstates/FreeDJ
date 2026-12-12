@@ -1,150 +1,109 @@
 import Foundation
-import AVFoundation
+import Combine
 
+/// Discovers tracks without decoding audio. Duration and BPM are read when a deck loads a track.
 class AudioLibraryIndexer: NSObject, ObservableObject {
+    static let shared = AudioLibraryIndexer()
+
     @Published var isIndexing = false
     @Published var currentFile = ""
     @Published var progress: Double = 0
     @Published var totalFiles: Int = 0
     @Published var indexedFiles: Int = 0
+    @Published var errorMessage: String?
 
     private let audioExts = Set(["mp3", "wav", "aiff", "aif", "flac", "aac", "m4a", "ape"])
 
-    /// Indexes audio files under `rootURL`.
-    /// - Parameter existing: Previously indexed files — already-known paths are skipped.
-    func startIndexing(from rootURL: URL, existing: [IndexedAudioFile] = [], completion: @escaping ([IndexedAudioFile]) -> Void) {
+    func startIndexing(from rootURL: URL, existing: [IndexedAudioFile] = [],
+                       onBatch: (([IndexedAudioFile]) -> Void)? = nil,
+                       completion: @escaping ([IndexedAudioFile]) -> Void) {
+        guard !isIndexing else { return }
         isIndexing = true
         progress = 0
         totalFiles = 0
         indexedFiles = 0
         currentFile = ""
+        errorMessage = nil
+        UserDefaults.standard.set(true, forKey: "FreeDJ.discoveryPending")
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self = self else { return }
-
-            // Step 1: Find all audio files on disk
-            var foundFiles: [URL] = []
-            self.collectAudioFiles(from: rootURL, into: &foundFiles)
-
-            // Step 2: Determine which files still exist and which are new
-            let existingByPath = Dictionary(uniqueKeysWithValues: existing.map { ($0.path, $0) })
-            let newFiles = foundFiles.filter { existingByPath[$0.path] == nil }
-            let retained = foundFiles.compactMap { existingByPath[$0.path] }   // keep only still-present existing entries
-
-            DispatchQueue.main.async {
-                self.totalFiles = newFiles.count
+        DispatchQueue.global(qos: .utility).async {
+            var scanError: Error?
+            let enumerator = FileManager.default.enumerator(
+                at: rootURL,
+                includingPropertiesForKeys: [.isRegularFileKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants],
+                errorHandler: { _, error in
+                    scanError = error
+                    return false
+                }
+            )
+            guard let enumerator else {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Unable to read the music folder. Choose it again in Settings."
+                    self.isIndexing = false
+                    completion(existing)
+                }
+                return
             }
 
-            // Step 3: Index new files in parallel
-            let lock = NSLock()
-            var newIndexed: [IndexedAudioFile] = []
-            var processedCount = 0
-
-            DispatchQueue.concurrentPerform(iterations: newFiles.count) { idx in
-                let fileURL = newFiles[idx]
-
-                DispatchQueue.main.async {
-                    self.currentFile = fileURL.lastPathComponent
+            let existingByPath = Dictionary(existing.map {
+                ($0.url.standardizedFileURL.path, $0)
+            }, uniquingKeysWith: { first, _ in first })
+            var discovered: [IndexedAudioFile] = []
+            var discoveredPaths = Set<String>()
+            var lastPublication = Date.distantPast
+            for case let url as URL in enumerator {
+                guard self.audioExts.contains(url.pathExtension.lowercased()) else { continue }
+                do {
+                    guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                        continue
+                    }
+                } catch {
+                    scanError = error
+                    break
                 }
-
-                if let indexed = self.indexFile(fileURL) {
-                    lock.lock()
-                    newIndexed.append(indexed)
-                    processedCount += 1
-                    let done = processedCount
-                    lock.unlock()
-
+                let path = url.standardizedFileURL.path
+                discoveredPaths.insert(path)
+                discovered.append(existingByPath[path] ?? IndexedAudioFile(
+                    id: path, path: path,
+                    filename: url.deletingPathExtension().lastPathComponent,
+                    duration: nil, bpm: nil, dateIndexed: Date()
+                ))
+                if discovered.count.isMultiple(of: 100),
+                   Date().timeIntervalSince(lastPublication) >= 1 {
+                    lastPublication = Date()
+                    let count = discovered.count
+                    // A checkpoint must not remove cached tracks still awaiting discovery.
+                    let snapshot = discovered + existing.filter {
+                        !discoveredPaths.contains($0.url.standardizedFileURL.path)
+                    }
                     DispatchQueue.main.async {
-                        self.indexedFiles = done
-                        self.progress = Double(done) / Double(max(1, newFiles.count))
+                        self.currentFile = url.lastPathComponent
+                        self.indexedFiles = count
+                        onBatch?(snapshot)
                     }
                 }
             }
 
-            let combined = retained + newIndexed
-
+            let message = scanError?.localizedDescription
+            // Keep cached entries when access fails partway through a folder.
+            let result: [IndexedAudioFile]
+            if message != nil {
+                result = discovered + existing.filter {
+                    !discoveredPaths.contains($0.url.standardizedFileURL.path)
+                }
+            } else {
+                result = discovered
+            }
             DispatchQueue.main.async {
+                self.errorMessage = message
+                self.totalFiles = result.count
+                self.indexedFiles = result.count
+                self.progress = 1
                 self.isIndexing = false
-                self.progress = 1.0
-                completion(combined)
+                completion(result)
+                UserDefaults.standard.set(message != nil, forKey: "FreeDJ.discoveryPending")
             }
         }
-    }
-
-    private func collectAudioFiles(from url: URL, into files: inout [URL]) {
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return }
-
-        for case let fileURL as URL in enumerator {
-            let ext = fileURL.pathExtension.lowercased()
-            if audioExts.contains(ext) {
-                files.append(fileURL)
-            }
-        }
-    }
-
-    private func indexFile(_ url: URL) -> IndexedAudioFile? {
-        guard let duration = getAudioDuration(url) else { return nil }
-        let bpm = getAudioBPM(url)
-        return IndexedAudioFile(
-            id: url.path,
-            path: url.path,
-            filename: url.deletingPathExtension().lastPathComponent,
-            duration: duration,
-            bpm: bpm,
-            dateIndexed: Date()
-        )
-    }
-
-    private func getAudioDuration(_ url: URL) -> TimeInterval? {
-        do {
-            let audioFile = try AVAudioFile(forReading: url)
-            return Double(audioFile.length) / audioFile.processingFormat.sampleRate
-        } catch {
-            return nil
-        }
-    }
-
-    private func getAudioBPM(_ url: URL) -> Double? {
-        // Fast path: read BPM from embedded metadata (ID3 / iTunes tags)
-        if let bpm = getBPMFromMetadata(url) { return bpm }
-
-        // Slow path: audio analysis — cap at 60 s to avoid reading whole file
-        do {
-            let audioFile = try AVAudioFile(forReading: url)
-            let sampleRate = audioFile.processingFormat.sampleRate
-            let maxFrames = AVAudioFrameCount(min(audioFile.length, Int64(sampleRate * 60)))
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: audioFile.processingFormat, frameCapacity: maxFrames) else { return nil }
-            try audioFile.read(into: buffer, frameCount: maxFrames)
-            return BPMAnalyzer.analyze(buffer: buffer)
-        } catch {
-            return nil
-        }
-    }
-
-    /// Attempts to read BPM from the file's embedded tags without decoding audio.
-    private func getBPMFromMetadata(_ url: URL) -> Double? {
-        let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
-
-        // iTunes / M4A tag
-        let iTunesItems = AVMetadataItem.metadataItems(
-            from: asset.metadata,
-            withKey: AVMetadataKey.iTunesMetadataKeyBeatsPerMin,
-            keySpace: .iTunes
-        )
-        if let val = iTunesItems.first?.numberValue?.doubleValue, val >= 60, val <= 200 { return val }
-
-        // ID3 TBPM frame
-        let id3Items = AVMetadataItem.metadataItems(
-            from: asset.metadata,
-            withKey: "TBPM",
-            keySpace: .id3
-        )
-        if let str = id3Items.first?.stringValue, let val = Double(str), val >= 60, val <= 200 { return val }
-
-        return nil
     }
 }
