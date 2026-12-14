@@ -8,6 +8,7 @@ struct FileBrowserView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var midiState: FileBrowserMIDIState
     var onPlaylistSelect: ((Playlist) -> Void)? = nil
+    var onTrackSelect: ((URL, Double?) -> Bool)? = nil
     
     @State private var searchText = ""
     @State private var dirItems: [(name: String, url: URL, isDir: Bool, duration: TimeInterval?)] = []
@@ -215,7 +216,7 @@ struct FileBrowserView: View {
                                 isSelected: false
                             ) {
                                 guard exists else { return }
-                                deck.load(url: url)
+                                loadTrack(url)
                                 dismiss()
                             }
                             .opacity(exists ? 1 : 0.4)
@@ -251,7 +252,7 @@ struct FileBrowserView: View {
                                     bpm: item.bpm,
                                     isSelected: isHighlighted
                                 ) {
-                                    deck.load(url: item.url, knownBPM: item.bpm)
+                                    loadTrack(item.url, knownBPM: item.bpm)
                                     dismiss()
                                 }
                                 .id(idx)
@@ -339,7 +340,7 @@ struct FileBrowserView: View {
                                         bpm: nil,
                                         isSelected: isHighlighted
                                     ) {
-                                        deck.load(url: item.url)
+                                        loadTrack(item.url)
                                         dismiss()
                                     }
                                     .id(idx)
@@ -410,6 +411,12 @@ struct FileBrowserView: View {
     }
     
     // MARK: - Helpers
+    private func loadTrack(_ url: URL, knownBPM: Double? = nil) {
+        if onTrackSelect?(url, knownBPM) != true {
+            deck.load(url: url, knownBPM: knownBPM)
+        }
+    }
+
     private var rootURL: URL {
         #if os(iOS)
         return IOSMusicRootManager.shared.musicRootURL
@@ -458,7 +465,7 @@ struct FileBrowserView: View {
                 selectedIndex = 0
                 scanDirectory()
             } else {
-                deck.load(url: item.url)
+                loadTrack(item.url)
                 dismiss()
             }
         } else {

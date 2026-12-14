@@ -4,14 +4,43 @@ import SwiftUI
 struct PlaylistManagerView: View {
     @ObservedObject var manager: PlaylistManager
     @ObservedObject var libraryIndex: AudioLibraryIndex
-    var onSelect: ((Playlist) -> Void)? = nil
+    @ObservedObject var autoplay: PlaylistAutoplayController
+    /// Starts autoplay of the playlist at the given track index.
+    var onSelect: ((Playlist, Int) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @State private var openPlaylistID: UUID?
+    @State private var didShowPlayingPlaylist = false
     @State private var showCreate = false
     @State private var editingPlaylist: Playlist? = nil
     @State private var showDeleteConfirm: Playlist? = nil
 
+    private var openPlaylist: Playlist? {
+        guard let openPlaylistID else { return nil }
+        return manager.playlists.first { $0.id == openPlaylistID }
+            ?? autoplay.playlist.flatMap { $0.id == openPlaylistID ? $0 : nil }
+    }
+
+    private func isPlaying(_ playlist: Playlist) -> Bool {
+        autoplay.isActive && autoplay.playlist?.id == playlist.id
+    }
+
     var body: some View {
+        Group {
+            if let playlist = openPlaylist {
+                contentsView(playlist)
+            } else {
+                listView
+            }
+        }
+        .onAppear {
+            guard !didShowPlayingPlaylist else { return }
+            didShowPlayingPlaylist = true
+            if autoplay.isActive { openPlaylistID = autoplay.playlist?.id }
+        }
+    }
+
+    private var listView: some View {
         VStack(spacing: 0) {
             // Header
             HStack {
@@ -125,20 +154,100 @@ struct PlaylistManagerView: View {
             }
             .buttonStyle(.plain)
 
-            // Play button
-            if let onSelect = onSelect {
-                Button {
-                    onSelect(playlist)
-                } label: {
-                    Image(systemName: "play.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.green)
-                }
-                .buttonStyle(.plain)
-            }
+            playStopButton(playlist)
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+        .onTapGesture { openPlaylistID = playlist.id }
+    }
+
+    @ViewBuilder
+    private func playStopButton(_ playlist: Playlist) -> some View {
+        if isPlaying(playlist) {
+            Button {
+                autoplay.deactivate()
+            } label: {
+                Image(systemName: "stop.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop playlist autoplay")
+        } else if let onSelect, !playlist.tracks.isEmpty {
+            Button {
+                onSelect(playlist, 0)
+            } label: {
+                Image(systemName: "play.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.green)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Play playlist")
+        }
+    }
+
+    // MARK: - Contents
+
+    private func contentsView(_ playlist: Playlist) -> some View {
+        let playing = isPlaying(playlist)
+        return VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button {
+                    openPlaylistID = nil
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("All playlists")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(playlist.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Text(playing ? "Playing" : "\(playlist.trackCount) track\(playlist.trackCount == 1 ? "" : "s")")
+                        .font(.caption2)
+                        .foregroundStyle(playing ? .green : .gray)
+                }
+                Spacer()
+                playStopButton(playlist)
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.gray)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(white: 0.08))
+
+            List {
+                ForEach(Array(playlist.tracks.enumerated()), id: \.offset) { index, path in
+                    let isCurrent = playing && autoplay.currentIndex == index
+                    Button {
+                        onSelect?(playlist, index)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text("\(index + 1).")
+                                .font(.caption2)
+                                .foregroundStyle(.gray)
+                                .frame(width: 28, alignment: .trailing)
+                            Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)
+                                .lineLimit(1)
+                                .foregroundStyle(isCurrent ? .green : .primary)
+                            Spacer()
+                            Image(systemName: isCurrent ? "speaker.wave.2.fill" : "play.fill")
+                                .font(.caption)
+                                .foregroundStyle(isCurrent ? .green : .gray)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(onSelect == nil)
+                    .accessibilityLabel("Play from \(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)")
+                    .listRowBackground(Color(white: 0.06))
+                }
+            }
+            .listStyle(.plain)
+        }
     }
 
     // MARK: - Export

@@ -209,12 +209,14 @@ private struct IOSMainView: View {
         .sheet(isPresented: $showBrowserA) {
             FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
                             playlistManager: playlistManager, midiState: fileBrowserState,
-                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) },
+                            onTrackSelect: { url, bpm in autoplay.enqueueManualTrack(url, knownBPM: bpm, onDeckA: true) })
         }
         .sheet(isPresented: $showBrowserB) {
             FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
                             playlistManager: playlistManager, midiState: fileBrowserState,
-                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+                            onPlaylistSelect: { pl in autoplay.activate(playlist: pl) },
+                            onTrackSelect: { url, bpm in autoplay.enqueueManualTrack(url, knownBPM: bpm, onDeckA: false) })
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(controlMapper: controlMapper, midiManager: midiManager, audioEngine: audioEngine, libraryIndex: libraryIndex)
@@ -223,9 +225,10 @@ private struct IOSMainView: View {
             PlaylistManagerView(
                 manager: playlistManager,
                 libraryIndex: libraryIndex,
-                onSelect: { pl in
+                autoplay: autoplay,
+                onSelect: { pl, index in
                     showPlaylistManager = false
-                    autoplay.activate(playlist: pl)
+                    autoplay.activate(playlist: pl, startIndex: index)
                 }
             )
         }
@@ -371,12 +374,21 @@ private struct IOSMainView: View {
                     }
                 }
 
-            Text(deck.fileName)
-                .lineLimit(1)
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.8))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            PlayingTrackTitle(deck: deck, color: color)
         }
+    }
+}
+
+private struct PlayingTrackTitle: View {
+    @ObservedObject var deck: DeckController
+    let color: Color
+
+    var body: some View {
+        Text(deck.isPlaying ? deck.fileName : " ")
+            .lineLimit(1)
+            .font(.system(size: 10))
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 #endif

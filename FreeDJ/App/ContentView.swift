@@ -112,18 +112,21 @@ struct ContentView: View {
             case .browserA:
                 FileBrowserView(deck: audioEngine.deckA, libraryIndex: libraryIndex,
                                 playlistManager: playlistManager, midiState: fileBrowserState,
-                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) },
+                                onTrackSelect: { url, bpm in autoplay.enqueueManualTrack(url, knownBPM: bpm, onDeckA: true) })
             case .browserB:
                 FileBrowserView(deck: audioEngine.deckB, libraryIndex: libraryIndex,
                                 playlistManager: playlistManager, midiState: fileBrowserState,
-                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) })
+                                onPlaylistSelect: { pl in autoplay.activate(playlist: pl) },
+                                onTrackSelect: { url, bpm in autoplay.enqueueManualTrack(url, knownBPM: bpm, onDeckA: false) })
             case .playlists:
                 PlaylistManagerView(
                     manager: playlistManager,
                     libraryIndex: libraryIndex,
-                    onSelect: { pl in
+                    autoplay: autoplay,
+                    onSelect: { pl, index in
                         activeSheet = nil
-                        autoplay.activate(playlist: pl)
+                        autoplay.activate(playlist: pl, startIndex: index)
                     }
                 )
                 .frame(minWidth: 400, minHeight: 500)

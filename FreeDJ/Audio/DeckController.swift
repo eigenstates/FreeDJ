@@ -23,6 +23,7 @@ final class DeckController: ObservableObject {
     // MARK: - Published state
     @Published var fileName: String = "No file loaded"
     @Published var isPlaying: Bool  = false
+    @Published private(set) var playbackCompletionCount = 0
     @Published var isCueActive: Bool = false {
         didSet { onCueChanged?(self) }
     }
@@ -293,6 +294,7 @@ final class DeckController: ObservableObject {
                 self.isPlaying = false
                 self.pausedPosition = 0
                 self.currentPosition = 0
+                self.playbackCompletionCount += 1
             }
         }
         playerNode.play()

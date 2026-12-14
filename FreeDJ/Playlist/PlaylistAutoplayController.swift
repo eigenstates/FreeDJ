@@ -1,252 +1,311 @@
 import Foundation
 import Combine
 
-/// Controls automatic playlist playback with crossfading between Deck A and B.
-///
-/// Deck assignment: always starts on Deck A, alternates A → B → A.
-///
-/// Crossfader handoff at threshold:
-///   - Crossfader at current-deck side (±0.1): auto-animate to next-deck side.
-///   - Crossfader already at next-deck side (±0.1): user pre-crossfaded; finalize immediately.
-///   - Crossfader in between: user is in manual control; wait for natural track end.
+/// Plays playlist entries in order, inserting manually selected tracks before the next entry.
 final class PlaylistAutoplayController: ObservableObject {
-    @Published var isActive: Bool = false
-    @Published var currentIndex: Int = 0
-    @Published var playlist: Playlist? = nil
+    @Published private(set) var isActive = false
+    @Published private(set) var currentIndex = 0
+    @Published private(set) var playlist: Playlist?
+    @Published var errorMessage: String?
+
+    private struct Track {
+        let url: URL
+        let knownBPM: Double?
+        let playlistIndex: Int?
+        let isManual: Bool
+    }
 
     private weak var audioEngine: AudioEngine?
-    private var cancellables = Set<AnyCancellable>()
+    private var monitoring = Set<AnyCancellable>()
+    private var loadCancellable: AnyCancellable?
     private var crossfadeTimerCancellable: AnyCancellable?
-    private var crossfadeTriggered = false
-    private var preloadTriggered = false      // set at 30s-before to start loading next track early
+    private var incomingCompletionCancellable: AnyCancellable?
+    private var pendingManual: [(url: URL, bpm: Double?)] = []
+    private var playedIndices = Set<Int>()
     private var currentDeckIsA = true
+    private var preloadTriggered = false
+    private var thresholdReached = false
+    private var activeEnded = false
+    private var transitioning = false
+    private var loadedNextURL: URL?
+    private var loadGeneration = UUID()
 
-    private let preloadLeadTime: Double = 30  // seconds before end to begin loading next track
-
-    // MARK: - Settings (live-read from UserDefaults)
+    private let preloadLeadTime: Double = 30
 
     private var crossfadeStartBefore: Double {
-        let v = UserDefaults.standard.double(forKey: "FreeDJ.crossfadeStartBefore")
-        return v > 0 ? v : 10.0
+        let value = UserDefaults.standard.double(forKey: "FreeDJ.crossfadeStartBefore")
+        return value > 0 ? value : 10
     }
     private var crossfadeDuration: Double {
-        let v = UserDefaults.standard.double(forKey: "FreeDJ.crossfadeDuration")
-        return v > 0 ? v : 5.0
+        let value = UserDefaults.standard.double(forKey: "FreeDJ.crossfadeDuration")
+        return value > 0 ? value : 5
     }
-
-    // MARK: - Init
 
     init(audioEngine: AudioEngine) {
         self.audioEngine = audioEngine
     }
 
-    // MARK: - Activation
-
-    func activate(playlist: Playlist) {
-        guard !playlist.tracks.isEmpty, let engine = audioEngine else { return }
+    /// Starts autoplay at `startIndex`. A track that is already playing keeps playing and
+    /// the playlist continues from `startIndex` when it ends.
+    func activate(playlist: Playlist, startIndex: Int = 0) {
+        guard playlist.tracks.indices.contains(startIndex), let engine = audioEngine else { return }
         deactivate()
-
+        errorMessage = nil
         self.playlist = playlist
-        crossfadeTriggered = false
-        preloadTriggered = false
         isActive = true
-
-        let deckAPlaying = engine.deckA.isPlaying
-        let deckBPlaying = engine.deckB.isPlaying
-
-        if deckAPlaying || deckBPlaying {
-            // A track is already in progress — adopt it as the preamble.
-            // currentIndex = -1 means "user's track, before the playlist starts".
-            // The crossfader and transport are left exactly as-is.
-            currentDeckIsA = deckAPlaying   // if both playing, Deck A takes priority
-            currentIndex = -1
+        playedIndices = Set(0..<startIndex)
+        currentIndex = -1
+        if engine.deckA.isPlaying || engine.deckB.isPlaying {
+            if engine.deckA.isPlaying && engine.deckB.isPlaying {
+                currentDeckIsA = engine.crossfader <= 0
+            } else {
+                currentDeckIsA = engine.deckA.isPlaying
+            }
             startMonitoring()
         } else {
-            // Nothing playing — start playlist from the beginning on Deck A.
             currentDeckIsA = true
-            currentIndex = 0
-            engine.crossfader = -1.0
-
-            let url = URL(fileURLWithPath: playlist.tracks[0])
-            engine.deckA.load(url: url, knownBPM: nil)
-            engine.deckA.$isLoading
-                .filter { !$0 }
-                .first()
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in
-                    guard self?.isActive == true else { return }
-                    self?.audioEngine?.deckA.play()
-                    self?.startMonitoring()
+            engine.crossfader = -1
+            let first = Track(url: URL(fileURLWithPath: playlist.tracks[startIndex]), knownBPM: nil,
+                              playlistIndex: startIndex, isManual: false)
+            load(first, on: engine.deckA) { [weak self] in
+                guard let self, self.isActive else { return }
+                engine.deckA.play()
+                guard engine.deckA.isPlaying else {
+                    self.fail("Could not start \(first.url.lastPathComponent).")
+                    return
                 }
-                .store(in: &cancellables)
+                self.markPlayed(first)
+                self.startMonitoring()
+            }
         }
     }
 
     func deactivate() {
         isActive = false
+        monitoring.removeAll()
+        loadCancellable?.cancel()
+        loadCancellable = nil
         crossfadeTimerCancellable?.cancel()
         crossfadeTimerCancellable = nil
-        cancellables.removeAll()
-        crossfadeTriggered = false
-        preloadTriggered = false
+        incomingCompletionCancellable?.cancel()
+        incomingCompletionCancellable = nil
+        loadGeneration = UUID()
+        pendingManual.removeAll()
+        playedIndices.removeAll()
+        resetTransition()
     }
 
-    // MARK: - Monitoring
+    /// Returns false when normal deck loading should be used instead.
+    @discardableResult
+    func enqueueManualTrack(_ url: URL, knownBPM: Double? = nil, onDeckA: Bool? = nil) -> Bool {
+        guard isActive else { return false }
+        if let onDeckA, onDeckA != currentDeckIsA, !transitioning, let engine = audioEngine {
+            // Selected for the idle deck: load it there now and play it next.
+            pendingManual.insert((url, knownBPM), at: 0)
+            guard let track = nextTrack() else { return true }
+            let standby = onDeckA ? engine.deckA : engine.deckB
+            preloadTriggered = true
+            loadedNextURL = nil
+            load(track, on: standby) { [weak self] in
+                guard let self else { return }
+                self.loadedNextURL = track.url.standardizedFileURL
+                if self.thresholdReached || self.activeEnded { self.beginNextTrackWhenReady() }
+            }
+            return true
+        }
+        pendingManual.append((url, knownBPM))
+        if !transitioning && preloadTriggered {
+            prepareNextTrack()
+        }
+        if !transitioning && thresholdReached {
+            beginNextTrackWhenReady()
+        }
+        return true
+    }
+
+    private func nextTrack() -> Track? {
+        guard let playlist else { return nil }
+        if let manual = pendingManual.first {
+            let path = manual.url.standardizedFileURL.path
+            let index = playlist.tracks.indices.first {
+                !playedIndices.contains($0) &&
+                URL(fileURLWithPath: playlist.tracks[$0]).standardizedFileURL.path == path
+            }
+            return Track(url: manual.url, knownBPM: manual.bpm, playlistIndex: index, isManual: true)
+        }
+        guard let index = playlist.tracks.indices.first(where: { !playedIndices.contains($0) }) else {
+            return nil
+        }
+        return Track(url: URL(fileURLWithPath: playlist.tracks[index]), knownBPM: nil,
+                     playlistIndex: index, isManual: false)
+    }
+
+    private func markPlayed(_ track: Track) {
+        if track.isManual { pendingManual.removeFirst() }
+        if let index = track.playlistIndex {
+            playedIndices.insert(index)
+            currentIndex = index
+        }
+    }
 
     private func startMonitoring() {
         guard let engine = audioEngine else { return }
-        let activeDeck = currentDeckIsA ? engine.deckA : engine.deckB
-
-        activeDeck.$currentPosition
+        monitoring.removeAll()
+        let deck = currentDeckIsA ? engine.deckA : engine.deckB
+        deck.$currentPosition
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] position in
-                self?.checkThreshold(position: position, deck: activeDeck)
+            .sink { [weak self, weak deck] position in
+                guard let self, let deck else { return }
+                self.checkThreshold(position: position, deck: deck)
             }
-            .store(in: &cancellables)
+            .store(in: &monitoring)
+        deck.$playbackCompletionCount
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.currentTrackEnded() }
+            .store(in: &monitoring)
     }
 
     private func checkThreshold(position: Double, deck: DeckController) {
-        guard isActive, deck.duration > 0 else { return }
+        guard isActive, deck.duration > 0, deck.isPlaying, !transitioning else { return }
         let remaining = deck.duration - position
-
-        // Stage 1: 30s before end — silently pre-load next track if user is hands-off
-        if !preloadTriggered, remaining <= preloadLeadTime {
+        if !preloadTriggered && remaining <= preloadLeadTime {
             preloadTriggered = true
-            preloadNextTrack()
+            prepareNextTrack()
         }
-
-        // Stage 2: crossfade threshold — begin the actual crossfade
-        if !crossfadeTriggered, remaining <= crossfadeStartBefore {
-            crossfadeTriggered = true
-            handleThreshold()
+        if !thresholdReached && remaining <= crossfadeStartBefore {
+            thresholdReached = true
+            beginNextTrackWhenReady()
         }
     }
 
-    // MARK: - Crossfade logic
-
-    /// Stage 1: silently load the next track on the standby deck 30 s before the end.
-    private func preloadNextTrack() {
-        guard let engine = audioEngine, let playlist = playlist else { return }
-        let nextIndex = currentIndex + 1
-        guard nextIndex < playlist.tracks.count else { return }
-
-        let standbyDeck = currentDeckIsA ? engine.deckB : engine.deckA
-        let nextURL = URL(fileURLWithPath: playlist.tracks[nextIndex])
-        standbyDeck.load(url: nextURL, knownBPM: nil)
-    }
-
-    /// Stage 2: at crossfade threshold, wait for the standby deck to finish loading then crossfade.
-    private func handleThreshold() {
-        guard let engine = audioEngine, let playlist = playlist else { return }
-        let nextIndex = currentIndex + 1
-
-        guard nextIndex < playlist.tracks.count else {
-            // End of playlist — let current track finish naturally
-            let activeDeck = currentDeckIsA ? engine.deckA : engine.deckB
-            activeDeck.$currentPosition
-                .filter { [weak activeDeck] pos in
-                    guard let d = activeDeck, d.duration > 0 else { return false }
-                    return pos >= d.duration - 0.3
-                }
-                .first()
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in self?.deactivate() }
-                .store(in: &cancellables)
+    private func prepareNextTrack() {
+        guard let engine = audioEngine, let track = nextTrack() else { return }
+        let standby = currentDeckIsA ? engine.deckB : engine.deckA
+        if loadedNextURL == track.url.standardizedFileURL, standby.loadedFileURL?.standardizedFileURL == loadedNextURL {
             return
         }
-
-        let standbyDeck = currentDeckIsA ? engine.deckB : engine.deckA
-
-        // If preload hasn't started yet (crossfadeStartBefore > 30s or very short track), load now
-        if !preloadTriggered {
-            preloadTriggered = true
-            let nextURL = URL(fileURLWithPath: playlist.tracks[nextIndex])
-            standbyDeck.load(url: nextURL, knownBPM: nil)
+        loadedNextURL = nil
+        load(track, on: standby) { [weak self] in
+            guard let self else { return }
+            self.loadedNextURL = track.url.standardizedFileURL
+            if self.thresholdReached { self.beginNextTrackWhenReady() }
         }
+    }
 
-        standbyDeck.$isLoading
+    private func beginNextTrackWhenReady() {
+        guard isActive, !transitioning, let engine = audioEngine, let track = nextTrack() else {
+            if activeEnded && !transitioning { deactivate() }
+            return
+        }
+        let standby = currentDeckIsA ? engine.deckB : engine.deckA
+        guard loadedNextURL == track.url.standardizedFileURL,
+              standby.loadedFileURL?.standardizedFileURL == loadedNextURL else {
+            if !preloadTriggered {
+                preloadTriggered = true
+                prepareNextTrack()
+            }
+            return
+        }
+        if !standby.isPlaying { standby.play() }
+        guard standby.isPlaying else {
+            fail("Could not start \(track.url.lastPathComponent).")
+            return
+        }
+        transitioning = true
+        markPlayed(track)
+        incomingCompletionCancellable = standby.$playbackCompletionCount
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.transitioning else { return }
+                self.audioEngine?.crossfader = self.currentDeckIsA ? 1 : -1
+                self.completeTransition()
+                self.currentTrackEnded()
+            }
+        let target: Float = currentDeckIsA ? 1 : -1
+        if activeEnded || abs(engine.crossfader - target) < 0.001 {
+            engine.crossfader = target
+            completeTransition()
+        } else {
+            animateCrossfader(to: target)
+        }
+    }
+
+    private func currentTrackEnded() {
+        guard isActive else { return }
+        activeEnded = true
+        if transitioning {
+            if let engine = audioEngine { engine.crossfader = currentDeckIsA ? 1 : -1 }
+            completeTransition()
+        } else {
+            thresholdReached = true
+            if !preloadTriggered {
+                preloadTriggered = true
+                prepareNextTrack()
+            }
+            beginNextTrackWhenReady()
+        }
+    }
+
+    private func animateCrossfader(to target: Float) {
+        guard let engine = audioEngine else { return }
+        let start = engine.crossfader
+        let startTime = ProcessInfo.processInfo.systemUptime
+        let duration = crossfadeDuration
+        crossfadeTimerCancellable = Timer.publish(every: 1.0 / 30, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                guard let self, let engine = self.audioEngine, self.isActive else { return }
+                let progress = min(1, Float((ProcessInfo.processInfo.systemUptime - startTime) / duration))
+                engine.crossfader = start + (target - start) * progress
+                if progress >= 1 { self.completeTransition() }
+            }
+    }
+
+    private func completeTransition() {
+        guard isActive, transitioning, let engine = audioEngine else { return }
+        crossfadeTimerCancellable?.cancel()
+        crossfadeTimerCancellable = nil
+        incomingCompletionCancellable?.cancel()
+        incomingCompletionCancellable = nil
+        let finished = currentDeckIsA ? engine.deckA : engine.deckB
+        finished.pause()
+        finished.rewindToBeginning()
+        currentDeckIsA.toggle()
+        resetTransition()
+        startMonitoring()
+    }
+
+    private func resetTransition() {
+        preloadTriggered = false
+        thresholdReached = false
+        activeEnded = false
+        transitioning = false
+        loadedNextURL = nil
+    }
+
+    private func load(_ track: Track, on deck: DeckController, completion: @escaping () -> Void) {
+        loadCancellable?.cancel()
+        let generation = UUID()
+        loadGeneration = generation
+        deck.load(url: track.url, knownBPM: track.knownBPM)
+        loadCancellable = deck.$isLoading
             .filter { !$0 }
             .first()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.decideCrossfade(nextIndex: nextIndex)
-            }
-            .store(in: &cancellables)
-    }
-
-    private func decideCrossfade(nextIndex: Int) {
-        guard let engine = audioEngine, isActive else { return }
-
-        let activeSide: Float = currentDeckIsA ? -1.0 : 1.0
-        let nextSide: Float   = currentDeckIsA ?  1.0 : -1.0
-        let xfader = engine.crossfader
-        let tolerance: Float = 0.1
-        let standbyDeck = currentDeckIsA ? engine.deckB : engine.deckA
-
-        if abs(xfader - nextSide) <= tolerance {
-            // User already crossfaded — finalize without animation
-            completeCrossfade(nextIndex: nextIndex)
-        } else if abs(xfader - activeSide) <= tolerance {
-            // Crossfader untouched — auto-animate
-            standbyDeck.play()
-            animateCrossfader(to: nextSide, nextIndex: nextIndex)
-        } else {
-            // User is manually crossfading — wait for natural track end then switch
-            let activeDeck = currentDeckIsA ? engine.deckA : engine.deckB
-            activeDeck.$currentPosition
-                .filter { [weak activeDeck] pos in
-                    guard let d = activeDeck, d.duration > 0 else { return false }
-                    return pos >= d.duration - 0.3
+            .sink { [weak self, weak deck] _ in
+                guard let self, self.isActive, self.loadGeneration == generation, let deck else { return }
+                guard deck.loadedFileURL?.standardizedFileURL == track.url.standardizedFileURL else {
+                    self.fail("Could not load \(track.url.lastPathComponent).")
+                    return
                 }
-                .first()
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in
-                    guard self?.isActive == true else { return }
-                    standbyDeck.play()
-                    self?.completeCrossfade(nextIndex: nextIndex)
-                }
-                .store(in: &cancellables)
-        }
-    }
-
-    private func animateCrossfader(to target: Float, nextIndex: Int) {
-        guard let engine = audioEngine else { return }
-        let start = engine.crossfader
-        let duration = crossfadeDuration
-        let fps: Double = 30
-        let totalSteps = max(1, Int(duration * fps))
-        var step = 0
-
-        crossfadeTimerCancellable = Timer.publish(every: 1.0 / fps, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in
-                guard let self = self, let engine = self.audioEngine else { return }
-                step += 1
-                let progress = Float(step) / Float(totalSteps)
-                if progress >= 1.0 {
-                    engine.crossfader = target
-                    self.crossfadeTimerCancellable?.cancel()
-                    self.crossfadeTimerCancellable = nil
-                    self.completeCrossfade(nextIndex: nextIndex)
-                } else {
-                    engine.crossfader = start + (target - start) * progress
-                }
+                completion()
             }
     }
 
-    private func completeCrossfade(nextIndex: Int) {
-        guard let engine = audioEngine else { return }
-        let finishedDeck = currentDeckIsA ? engine.deckA : engine.deckB
-        finishedDeck.pause()
-        finishedDeck.rewindToBeginning()
-
-        currentIndex = nextIndex
-        currentDeckIsA = !currentDeckIsA
-        crossfadeTriggered = false
-        preloadTriggered = false
-
-        // Clear old subscriptions, start monitoring the new active deck
-        cancellables.removeAll()
-        startMonitoring()
+    private func fail(_ message: String) {
+        deactivate()
+        errorMessage = message
     }
 }

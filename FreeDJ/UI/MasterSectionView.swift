@@ -32,7 +32,7 @@ struct MasterSectionView: View {
                     .font(.system(size: compact ? 8 : 9, weight: .semibold))
                     .foregroundStyle(.gray)
                 Button {
-                    if autoplay.isActive { autoplay.deactivate() } else { onAutoplayTap?() }
+                    onAutoplayTap?()
                 } label: {
                     HStack(spacing: compact ? 0 : 3) {
                         Image(systemName: "music.note.list")
@@ -52,7 +52,7 @@ struct MasterSectionView: View {
                         .stroke(autoplay.isActive ? Color.green.opacity(0.6) : Color(white: 0.25), lineWidth: 1))
                 }
                 .accessibilityLabel(autoplay.isActive
-                                    ? "Stop automatic playlist playback"
+                                    ? "Show the playing playlist"
                                     : "Choose a playlist for automatic playback")
                 .buttonStyle(.plain)
             }
@@ -79,6 +79,14 @@ struct MasterSectionView: View {
             .frame(height: compact ? 66 : 110)
         }
         .padding(compact ? 8 : 12)
+        .alert("Playlist playback stopped", isPresented: Binding(
+            get: { autoplay.errorMessage != nil },
+            set: { if !$0 { autoplay.errorMessage = nil } }
+        )) {
+            Button("OK") { autoplay.errorMessage = nil }
+        } message: {
+            Text(autoplay.errorMessage ?? "")
+        }
     }
 }
 
