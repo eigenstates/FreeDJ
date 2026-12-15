@@ -80,6 +80,7 @@ struct SettingsView: View {
     let midiManager: MIDIInputManager
     @ObservedObject var audioEngine: AudioEngine
     @ObservedObject var libraryIndex: AudioLibraryIndex
+    @ObservedObject private var lowPowerMode = LowPowerMode.shared
     #if os(iOS)
     @StateObject private var indexer = AudioLibraryIndexer.shared
     #else
@@ -104,6 +105,23 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Power") {
+                    Toggle("Low Power Mode", isOn: $lowPowerMode.manuallyEnabled)
+                    #if os(iOS)
+                    Text("Also enabled automatically when iOS Low Power Mode is on. Reduces waveform and meter updates and simplifies meters.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if lowPowerMode.isActive && !lowPowerMode.manuallyEnabled {
+                        Text("Active because iOS Low Power Mode is on.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    #else
+                    Text("Reduces waveform and meter updates and simplifies meters.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    #endif
+                }
 #if os(macOS)
                 Section("Music Library") {
                     HStack {

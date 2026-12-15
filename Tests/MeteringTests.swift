@@ -18,14 +18,17 @@ enum MeteringTests {
         return buffer
     }
 
-    static func renderChannel(volume: Float? = nil, crossfade: Float, master: Float, gainDB: Float = 0) throws -> (Float, Float) {
+    static func renderChannel(volume: Float? = nil, crossfade: Float, master: Float,
+                              gainDB: Float = 0, eqLow: Float = 0) throws -> (Float, Float) {
         let engine = AVAudioEngine()
         let deck = DeckController(id: .a)
         let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
         for node in deck.nodes { engine.attach(node) }
         AudioEngine.connectChain(deck, in: engine, to: engine.mainMixerNode, format: format)
         if let volume { deck.volume = volume }
+        deck.eqLow = eqLow
         deck.eqNode.globalGain = gainDB
+        if gainDB != 0 { deck.eqNode.bypass = false }
         deck.mixerNode.outputVolume = crossfade
         engine.mainMixerNode.outputVolume = master
         let meter = AudioPeakMeter()
@@ -54,6 +57,25 @@ enum MeteringTests {
     }
 
     static func main() throws {
+        precondition(!LowPowerMode.effective(manual: false, system: false))
+        precondition(LowPowerMode.effective(manual: true, system: false))
+        precondition(LowPowerMode.effective(manual: false, system: true))
+        precondition(LowPowerMode.effective(manual: true, system: true))
+
+        let deck = DeckController(id: .a)
+        precondition(deck.timePitchNode.bypass && deck.eqNode.bypass)
+        deck.tempo = 5
+        precondition(!deck.timePitchNode.bypass)
+        deck.tempo = 0
+        precondition(deck.timePitchNode.bypass)
+        deck.eqLow = 3
+        deck.eqHigh = -2
+        precondition(!deck.eqNode.bypass)
+        deck.eqLow = 0
+        precondition(!deck.eqNode.bypass)
+        deck.eqHigh = 0
+        precondition(deck.eqNode.bypass)
+
         near(AudioPeakMeter.level(forPeak: 0), 0)
         near(AudioPeakMeter.level(forPeak: pow(10, -48.0 / 20)), 0)
         near(AudioPeakMeter.level(forPeak: pow(10, -6.0 / 20)), AudioPeakMeter.cautionLevel)
@@ -84,6 +106,10 @@ enum MeteringTests {
         precondition(meter.readLevel(elapsed: 0.2) < AudioPeakMeter.clippingLevel)
         near(meter.readLevel(elapsed: 10), 0)
         near(meter.readLevel(elapsed: 1), 0)
+        meter.store(buffer(peak: 1.1, format: format))
+        _ = meter.readLevel(elapsed: 0.1)
+        meter.reset()
+        near(meter.readLevel(elapsed: 0.1), 0)
 
         let initial = try renderChannel(crossfade: 1, master: 1)
         near(initial.0, AudioPeakMeter.level(forPeak: 0.64), tolerance: 0.001)
@@ -107,6 +133,9 @@ enum MeteringTests {
         let boosted = try renderChannel(volume: 1, crossfade: 1, master: 1, gainDB: 6)
         precondition(boosted.0 > AudioPeakMeter.clippingLevel,
                      "EQ boosts must be measured and indicate overload")
+        let adjustedEQ = try renderChannel(volume: 1, crossfade: 1, master: 1, eqLow: 6)
+        precondition(adjustedEQ.0 > AudioPeakMeter.clippingLevel,
+                     "An adjusted EQ must process audio after being bypassed")
         print("PASS: expanded low-level display, fixed dBFS thresholds, transient capture, decay, and offline channel/output metering")
     }
 }

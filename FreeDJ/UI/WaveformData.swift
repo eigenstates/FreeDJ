@@ -41,8 +41,28 @@ final class WaveformData: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // 30 fps playhead update
-        timer = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common)
+        deck.$currentPosition
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak deck] position in
+                guard let self, let deck, deck.duration > 0 else { return }
+                self.positionFraction = position / deck.duration
+            }
+            .store(in: &cancellables)
+
+        Publishers.CombineLatest(deck.$isPlaying.removeDuplicates(),
+                                 LowPowerMode.shared.$isActive.removeDuplicates())
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] playing, lowPower in
+                self?.configureTimer(playing: playing, lowPower: lowPower)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func configureTimer(playing: Bool, lowPower: Bool) {
+        timer?.cancel()
+        timer = nil
+        guard playing else { return }
+        timer = Timer.publish(every: lowPower ? 0.1 : 1.0 / 30.0, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in self?.updatePosition() }
     }
@@ -51,6 +71,5 @@ final class WaveformData: ObservableObject {
     private func updatePosition() {
         guard let deck, deck.duration > 0 else { return }
         deck.updateCurrentPosition()
-        positionFraction = deck.currentPosition / deck.duration
     }
 }

@@ -7,6 +7,7 @@ struct MasterSectionView: View {
     @ObservedObject var deckA: DeckController
     @ObservedObject var deckB: DeckController
     @ObservedObject var autoplay: PlaylistAutoplayController
+    @ObservedObject private var lowPowerMode = LowPowerMode.shared
     var compact: Bool = false
     var onAutoplayTap: (() -> Void)? = nil
 
@@ -66,13 +67,15 @@ struct MasterSectionView: View {
                     level: deckA.outputLevel,
                     label: "A",
                     color: Color(red: 0.17, green: 0.5, blue: 1.0),
-                    compact: compact
+                    compact: compact,
+                    simplified: lowPowerMode.isActive
                 )
                 VUMeterView(
                     level: deckB.outputLevel,
                     label: "B",
                     color: Color(red: 1.0, green: 0.5, blue: 0.0),
-                    compact: compact
+                    compact: compact,
+                    simplified: lowPowerMode.isActive
                 )
                 Spacer()
             }
@@ -95,6 +98,7 @@ private struct VUMeterView: View {
     var label: String
     var color: Color
     var compact: Bool = false
+    var simplified: Bool = false
 
     private var meterWidth: CGFloat { compact ? 12 : 16 }
     private var meterHeight: CGFloat { compact ? 49 : 94 }
@@ -106,14 +110,21 @@ private struct VUMeterView: View {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
                     Rectangle().fill(Color.gray.opacity(0.15))
-                    VStack(spacing: 0) {
-                        Color.red.frame(height: geometry.size.height * CGFloat(1 - AudioPeakMeter.clippingLevel))
-                        Color.yellow.frame(height: geometry.size.height * CGFloat(AudioPeakMeter.clippingLevel - AudioPeakMeter.cautionLevel))
-                        Color.green
-                    }
-                    .mask(alignment: .bottom) {
+                    if simplified {
                         Rectangle()
+                            .fill(level >= AudioPeakMeter.clippingLevel ? Color.red :
+                                  level >= AudioPeakMeter.cautionLevel ? Color.yellow : Color.green)
                             .frame(height: geometry.size.height * fillPosition)
+                    } else {
+                        VStack(spacing: 0) {
+                            Color.red.frame(height: geometry.size.height * CGFloat(1 - AudioPeakMeter.clippingLevel))
+                            Color.yellow.frame(height: geometry.size.height * CGFloat(AudioPeakMeter.clippingLevel - AudioPeakMeter.cautionLevel))
+                            Color.green
+                        }
+                        .mask(alignment: .bottom) {
+                            Rectangle()
+                                .frame(height: geometry.size.height * fillPosition)
+                        }
                     }
                     if level >= AudioPeakMeter.clippingLevel {
                         Rectangle()

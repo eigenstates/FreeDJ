@@ -34,17 +34,20 @@ final class DeckController: ObservableObject {
         didSet { mixerNode.pan = pan }
     }
     @Published var eqHigh: Float = 0.0 {
-        didSet { eqNode.bands[2].gain = eqHigh }
+        didSet { eqNode.bands[2].gain = eqHigh; updateEffectBypass() }
     }
     @Published var eqMid: Float = 0.0 {
-        didSet { eqNode.bands[1].gain = eqMid }
+        didSet { eqNode.bands[1].gain = eqMid; updateEffectBypass() }
     }
     @Published var eqLow: Float = 0.0 {
-        didSet { eqNode.bands[0].gain = eqLow }
+        didSet { eqNode.bands[0].gain = eqLow; updateEffectBypass() }
     }
     @Published var detectedBPM: Double? = nil
     @Published var tempo: Float = 0.0 {            // ±10 % offset; pitch-preserving time-stretch
-        didSet { timePitchNode.rate = max(0.5, min(2.0, 1.0 + tempo / 100.0)) }
+        didSet {
+            timePitchNode.rate = max(0.5, min(2.0, 1.0 + tempo / 100.0))
+            updateEffectBypass()
+        }
     }
     @Published var duration: Double = 0
     @Published var currentPosition: Double = 0   // updated externally by WaveformData timer
@@ -74,6 +77,13 @@ final class DeckController: ObservableObject {
     init(id: DeckID) {
         self.id = id
         configureEQ()
+        updateEffectBypass()
+    }
+
+    /// Skips processing for effects that would leave the signal unchanged.
+    private func updateEffectBypass() {
+        timePitchNode.bypass = tempo == 0
+        eqNode.bypass = eqHigh == 0 && eqMid == 0 && eqLow == 0
     }
 
     private func configureEQ() {

@@ -256,6 +256,47 @@ class AudioLibraryIndexer: NSObject, ObservableObject {
 import AVFoundation
 import Combine
 
+final class LowPowerMode: ObservableObject {
+    static let shared = LowPowerMode()
+    private static let preferenceKey = "FreeDJ.lowPowerMode"
+
+    @Published var manuallyEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(manuallyEnabled, forKey: Self.preferenceKey)
+            updateActive()
+        }
+    }
+    @Published private(set) var isActive: Bool
+    private var powerStateObserver: AnyCancellable?
+
+    private init() {
+        let manual = UserDefaults.standard.bool(forKey: Self.preferenceKey)
+        manuallyEnabled = manual
+        isActive = Self.effective(manual: manual, system: Self.systemEnabled)
+        #if os(iOS)
+        powerStateObserver = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateActive() }
+        #endif
+    }
+
+    static func effective(manual: Bool, system: Bool) -> Bool {
+        manual || system
+    }
+
+    private static var systemEnabled: Bool {
+        #if os(iOS)
+        ProcessInfo.processInfo.isLowPowerModeEnabled
+        #else
+        false
+        #endif
+    }
+
+    private func updateActive() {
+        isActive = Self.effective(manual: manuallyEnabled, system: Self.systemEnabled)
+    }
+}
+
 final class AudioPeakMeter {
     static let minimumDB: Float = -48
     static let maximumDB: Float = 6
@@ -306,6 +347,12 @@ final class AudioPeakMeter {
         displayedLevel = max(target, displayedLevel - Float(elapsed) * 24 / (Self.maximumDB - Self.minimumDB))
         return displayedLevel
     }
+
+    func reset() {
+        _ = FreeDJPeakAccumulatorTake(accumulator)
+        displayedLevel = 0
+        clippingHold = 0
+    }
 }
 
 /// Wraps AVAudioEngine and owns both DeckControllers plus master/cue buses.
@@ -332,6 +379,7 @@ final class AudioEngine: ObservableObject {
     private let masterMeter = AudioPeakMeter()
     private var meterTimer: AnyCancellable?
     private var lastMeterUpdate: TimeInterval?
+    private var meterStateSubscription: AnyCancellable?
 
     // MARK: - Master volume (0‑1)
     @Published var masterVolume: Float = 0.8 {
@@ -370,10 +418,33 @@ final class AudioEngine: ObservableObject {
             masterMeter.store(buf)
         }
 
-        // 30 Hz timer flushes peaks to @Published properties on the main thread.
-        // Decouples audio tap callbacks from UI updates, preventing lag when
-        // the main thread is busy (e.g. during fader drags).
-        meterTimer = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common)
+        meterStateSubscription = Publishers.CombineLatest3(
+            deckA.$isPlaying.removeDuplicates(),
+            deckB.$isPlaying.removeDuplicates(),
+            LowPowerMode.shared.$isActive.removeDuplicates()
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] playingA, playingB, lowPower in
+            self?.configureMeterTimer(playing: playingA || playingB, lowPower: lowPower)
+        }
+    }
+
+    private func configureMeterTimer(playing: Bool, lowPower: Bool) {
+        meterTimer?.cancel()
+        meterTimer = nil
+        lastMeterUpdate = nil
+        guard playing else {
+            meterA.reset()
+            meterB.reset()
+            masterMeter.reset()
+            deckA.outputLevel = 0
+            deckB.outputLevel = 0
+            outputLevelA = 0
+            outputLevelB = 0
+            outputLevelMaster = 0
+            return
+        }
+        meterTimer = Timer.publish(every: lowPower ? 0.1 : 1.0 / 30.0, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in self?.flushMeterLevels() }
     }
